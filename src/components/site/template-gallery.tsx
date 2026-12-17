@@ -1,0 +1,59 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { TemplateCard } from "@/components/templates/template-card";
+import { TemplateThumb } from "@/components/preview/preview-frame";
+import { TEMPLATES, configFromTemplate } from "@/lib/templates";
+import { useMounted } from "@/hooks/use-client";
+import { useMemo } from "react";
+
+/** Live-rendered template thumbnails. Rendered client-side only (they show a real countdown). */
+export function TemplateGallery({ limit }: { limit?: number }) {
+  const mounted = useMounted();
+  const router = useRouter();
+  const list = limit ? TEMPLATES.slice(0, limit) : TEMPLATES;
+  return (
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {list.map((t) =>
+        mounted ? (
+          <TemplateCard key={t.id} template={t} onSelect={() => router.push(`/builder?template=${t.id}`)} />
+        ) : (
+          <div key={t.id} className="overflow-hidden rounded-xl border bg-card">
+            <div className="aspect-[16/10] w-full" style={{ background: `linear-gradient(135deg, ${t.swatch[0]}, ${t.swatch[1]})` }} />
+            <div className="border-t p-3">
+              <p className="text-sm font-semibold">{t.name}</p>
+              <p className="line-clamp-1 text-xs text-muted-foreground">{t.description}</p>
+            </div>
+          </div>
+        ),
+      )}
+    </div>
+  );
+}
+
+export function HeroPreview() {
+  const mounted = useMounted();
+  return (
+    <div className="relative">
+      <div className="absolute -inset-x-10 -inset-y-8 -z-10 rounded-[3rem] bg-gradient-to-tr from-primary/25 via-fuchsia-500/15 to-amber-400/20 blur-3xl" />
+      <div className="overflow-hidden rounded-xl border bg-card shadow-2xl">
+        <div className="flex items-center gap-1.5 border-b bg-muted/60 px-3 py-2">
+          <span className="size-2.5 rounded-full bg-red-400" />
+          <span className="size-2.5 rounded-full bg-amber-400" />
+          <span className="size-2.5 rounded-full bg-emerald-400" />
+          <span className="ml-3 flex-1 truncate rounded-md bg-background px-2 py-0.5 text-[11px] text-muted-foreground">orbit.app — launching soon</span>
+        </div>
+        {mounted ? <HeroThumb /> : <div className="aspect-[16/10] w-full bg-gradient-to-br from-violet-950 to-black" />}
+      </div>
+    </div>
+  );
+}
+
+function HeroThumb() {
+  const config = useMemo(() => {
+    const c = configFromTemplate("product-launch");
+    c.form.endpoint = "https://example.com/subscribe";
+    return c;
+  }, []);
+  return <TemplateThumb config={config} />;
+}

@@ -1,0 +1,72 @@
+import Link from "next/link";
+import { RocketIcon } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { cn } from "@/lib/utils";
+
+export function Logo({ className }: { className?: string }) {
+  return (
+    <Link href="/" className={cn("flex items-center gap-2 font-semibold tracking-tight", className)} aria-label="LaunchPage home">
+      <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+        <RocketIcon className="size-4" />
+      </span>
+      LaunchPage
+    </Link>
+  );
+}
+
+export function SiteHeader() {
+  return (
+    <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
+        <Logo />
+        <nav className="hidden items-center gap-5 text-sm text-muted-foreground md:flex" aria-label="Main">
+          <Link href="/#features" className="hover:text-foreground">
+            Features
+          </Link>
+          <Link href="/templates" className="hover:text-foreground">
+            Templates
+          </Link>
+          <Link href="/#export" className="hover:text-foreground">
+            Export
+          </Link>
+          <Link href="/#faq" className="hover:text-foreground">
+            FAQ
+          </Link>
+        </nav>
+        <div className="ml-auto flex items-center gap-2">
+          <ThemeToggle />
+          <Link href="/builder" className={buttonVariants({ size: "lg", className: "px-4" })}>
+            Open editor
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export function SiteFooter() {
+  return (
+    <footer className="border-t">
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="grid gap-2">
+          <Logo />
+          <p className="max-w-sm text-sm text-muted-foreground">
+            A free visual builder for coming soon, maintenance and launch pages. Runs entirely in your browser.
+          </p>
+        </div>
+        <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground" aria-label="Footer">
+          <Link href="/builder" className="hover:text-foreground">
+            Editor
+          </Link>
+          <Link href="/templates" className="hover:text-foreground">
+            Templates
+          </Link>
+          <Link href="/#faq" className="hover:text-foreground">
+            FAQ
+          </Link>
+        </nav>
+      </div>
+    </footer>
+  );
+}

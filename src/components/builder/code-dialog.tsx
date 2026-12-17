@@ -1,0 +1,52 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { CheckIcon, CopyIcon, DownloadIcon } from "lucide-react";
+import { toast } from "sonner";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import type { PageConfig } from "@/lib/types";
+import { copyText, downloadHtml, standaloneHtml } from "@/lib/export";
+
+export function CodeDialog({ open, onOpenChange, config }: { open: boolean; onOpenChange: (o: boolean) => void; config: PageConfig }) {
+  const html = useMemo(() => (open ? standaloneHtml(config) : ""), [open, config]);
+  const [copied, setCopied] = useState(false);
+  const kb = (new Blob([html]).size / 1024).toFixed(1);
+  // Keep the code view responsive even with large inline images.
+  const shown = html.replace(/data:([a-z0-9.+/-]+);base64,[A-Za-z0-9+/=]{200,}/gi, (_m, mime) => `data:${mime};base64,…(embedded file)…`);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="flex max-h-[90vh] flex-col sm:max-w-4xl">
+        <DialogHeader>
+          <DialogTitle>Standalone HTML</DialogTitle>
+          <DialogDescription>
+            One self-contained file ({kb} KB) with inline CSS, JavaScript and embedded images. Paste it into any host as <code>index.html</code>.
+          </DialogDescription>
+        </DialogHeader>
+        <pre className="scrollbar-thin min-h-0 flex-1 overflow-auto rounded-lg border bg-muted/50 p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-all">
+          {shown}
+        </pre>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={() => downloadHtml(config)}>
+            <DownloadIcon /> Download .html
+          </Button>
+          <Button
+            onClick={async () => {
+              try {
+                await copyText(html);
+                setCopied(true);
+                toast.success("HTML copied to clipboard");
+                setTimeout(() => setCopied(false), 1800);
+              } catch {
+                toast.error("Clipboard access was blocked by the browser.");
+              }
+            }}
+          >
+            {copied ? <CheckIcon /> : <CopyIcon />} {copied ? "Copied" : "Copy full HTML"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
