@@ -256,7 +256,7 @@ ${animationCss[d.animation] ?? ""}
 /* Countdown */
 .lp-countdown{display:flex;flex-direction:column;gap:14px;align-items:inherit;width:100%}
 .lp-cd-label{font-size:.8rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--lp-muted)}
-.lp-cd-units{display:flex;gap:12px;flex-wrap:nowrap}
+.lp-cd-units{display:flex;gap:12px;flex-wrap:nowrap;max-width:100%}
 .lp-align-center .lp-cd-units{justify-content:center}
 .lp-cd-unit{display:flex;flex-direction:column;align-items:center;min-width:0;flex:0 1 96px}
 .lp-cd-num{font-family:var(--lp-heading);font-weight:var(--lp-heading-weight);font-size:clamp(1.8rem,5vw,2.9rem);line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
@@ -270,6 +270,8 @@ ${animationCss[d.animation] ?? ""}
 .lp-cd-minimal .lp-cd-num{font-size:clamp(2.2rem,6vw,3.6rem)}
 .lp-align-left .lp-cd-minimal .lp-cd-unit:first-child{padding-left:0}
 .lp-cd-date{font-size:.88rem;color:var(--lp-muted)}
+@media (max-width:400px){.lp-cd-cap{letter-spacing:.04em}}
+@media (max-width:374px){.lp-cd-units{gap:6px}.lp-cd-cap{font-size:.6rem}.lp-cd-boxes .lp-cd-unit,.lp-cd-outline .lp-cd-unit{padding:12px 2px 10px}.lp-cd-minimal .lp-cd-unit{padding:0 8px}}
 .lp-cd-expired{font-size:1.05rem;font-weight:600;color:var(--lp-text);padding:14px 18px;border-radius:var(--lp-r-card);background:var(--lp-accent-soft);border:1px solid var(--lp-line)}
 
 /* Buttons & form */
