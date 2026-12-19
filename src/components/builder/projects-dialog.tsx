@@ -58,7 +58,7 @@ export function ProjectsDialog({
         <Button onClick={onNew} className="w-full">
           <PlusIcon /> New project
         </Button>
-        <div className="scrollbar-thin -mx-1 grid max-h-[50vh] gap-1.5 overflow-y-auto px-1">
+        <div className="scrollbar-thin -mx-1 grid max-h-[50vh] grid-cols-1 gap-1.5 overflow-y-auto px-1">
           {projects.map((p) => {
             const t = getTemplate(p.templateId);
             const isCurrent = p.id === currentId;
@@ -81,9 +81,9 @@ export function ProjectsDialog({
                       <Input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => setEditing(null)} className="h-7 text-sm" />
                     </form>
                   ) : (
-                    <p className="flex items-center gap-2 truncate text-sm font-medium">
-                      {p.name}
-                      {isCurrent && <Badge className="h-4 px-1.5 text-[10px]">Open</Badge>}
+                    <p className="flex items-center gap-2 text-sm font-medium">
+                      <span className="min-w-0 truncate">{p.name}</span>
+                      {isCurrent && <Badge className="h-4 shrink-0 px-1.5 text-[10px]">Open</Badge>}
                     </p>
                   )}
                   <p className="text-[11px] text-muted-foreground">
