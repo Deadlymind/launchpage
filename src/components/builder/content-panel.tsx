@@ -104,7 +104,21 @@ export function ContentPanel() {
         <TextField
           label="Website or company name"
           value={config.brand.name}
-          onChange={(name) => set("brand", { name })}
+          onChange={(name) =>
+            update((c) => {
+              // The page title and footer were written with the old name; while they are still in that
+              // automatic form they follow the new name, so an export never ships the template's brand.
+              const old = c.brand.name;
+              const pre = (n: string) => `${n || "My site"} — `;
+              const foot = (n: string) => `© {year} ${n}. All rights reserved.`;
+              return {
+                ...c,
+                brand: { ...c.brand, name },
+                seo: { ...c.seo, title: c.seo.title.startsWith(pre(old)) ? pre(name) + c.seo.title.slice(pre(old).length) : c.seo.title },
+                footer: { ...c.footer, text: c.footer.text === foot(old) ? foot(name) : c.footer.text },
+              };
+            }, "brand:name")
+          }
           placeholder="Acme Inc."
         />
         <ToggleField label="Show name next to logo" checked={config.brand.showName} onChange={(showName) => set("brand", { showName })} />

@@ -194,6 +194,19 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
     return () => clearTimeout(t);
   }, [config, name, persist]);
 
+  // Autosave waits 600 ms; closing the tab or leaving for the home page inside that time must not lose the last edit.
+  const latest = useRef({ config, name });
+  useEffect(() => {
+    latest.current = { config, name };
+  }, [config, name]);
+  useEffect(() => {
+    const flush = () => {
+      persist(latest.current.config, latest.current.name);
+    };
+    window.addEventListener("pagehide", flush);
+    return () => window.removeEventListener("pagehide", flush);
+  }, [persist]);
+
   /* ---- shortcuts */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -260,9 +273,12 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
     toast.success(`Applied “${t.name}”`, { description: "Press Ctrl+Z to undo." });
   };
 
+  // With the fallback "Show an email button" and a contact email, the page shows that button instead of the form.
+  const mailtoOk = config.form.fallback === "mailto" && config.contact.email.trim() !== "";
+
   const formWarning = () => {
     const f = config.form;
-    if (f.enabled && !(f.endpoint.trim() && isValidEndpoint(f.endpoint.trim())) && f.fallback === "hide") {
+    if (f.enabled && !(f.endpoint.trim() && isValidEndpoint(f.endpoint.trim())) && !mailtoOk) {
       toast.warning("Signup form not included", { description: "No form endpoint is configured, so the exported page shows no form." });
     }
   };
@@ -319,14 +335,14 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
     }
   };
 
-  const formHidden = config.form.enabled && !(config.form.endpoint.trim() && isValidEndpoint(config.form.endpoint.trim()));
+  const formHidden = config.form.enabled && !(config.form.endpoint.trim() && isValidEndpoint(config.form.endpoint.trim())) && !mailtoOk;
 
   /* ---- render */
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
       {/* Top bar */}
       <header className="flex h-14 shrink-0 items-center gap-2 border-b px-2 sm:px-3">
-        <Link href="/" className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-muted" aria-label="LaunchPage home">
+        <Link href="/" onClick={() => void persist(config, name)} className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-muted" aria-label="LaunchPage home">
           <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <RocketIcon className="size-4" />
           </span>

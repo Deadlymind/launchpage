@@ -344,7 +344,8 @@ function isObj(v: unknown): v is Record<string, unknown> {
 
 function deepMerge<T>(base: T, patch: unknown): T {
   if (!isObj(base) || !isObj(patch)) {
-    if (patch === undefined) return base;
+    // A null in an imported file ("countdown": null) keeps the default instead of breaking the page.
+    if (patch === undefined || patch === null) return base;
     if (base === null) return patch as T;
     if (Array.isArray(base)) return (Array.isArray(patch) ? patch : base) as T;
     return (typeof patch === typeof base ? patch : base) as T;
