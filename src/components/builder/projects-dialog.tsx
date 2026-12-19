@@ -81,8 +81,8 @@ export function ProjectsDialog({
                       <Input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => setEditing(null)} className="h-7 text-sm" />
                     </form>
                   ) : (
-                    <p className="flex items-center gap-2 text-sm font-medium">
-                      <span className="min-w-0 truncate">{p.name}</span>
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium">
+                      <span className="max-w-full min-w-0 truncate">{p.name}</span>
                       {isCurrent && <Badge className="h-4 shrink-0 px-1.5 text-[10px]">Open</Badge>}
                     </p>
                   )}
