@@ -65,6 +65,9 @@ export function SiteFooter() {
           <Link href="/#faq" className="hover:text-foreground">
             FAQ
           </Link>
+          <a href="https://deadlymind.com/loadout" className="hover:text-foreground">
+            More free tools
+          </a>
         </nav>
       </div>
     </footer>
