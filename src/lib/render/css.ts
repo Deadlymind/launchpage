@@ -299,6 +299,7 @@ ${animationCss[d.animation] ?? ""}
 .lp-form-msg.is-error{color:#ef4444}
 .lp-form-msg.is-pending{color:var(--lp-muted)}
 .lp-form-note{font-size:.82rem;color:var(--lp-muted)}
+.lp-aside .lp-form-row{flex-direction:column}.lp-aside .lp-form .lp-btn{width:100%}
 @media (max-width:560px){.lp-form-row{flex-direction:column}.lp-form .lp-btn{width:100%}}
 
 /* Contact, social, footer */

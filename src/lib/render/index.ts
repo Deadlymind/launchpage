@@ -47,9 +47,11 @@ export function safeUrl(raw: string): string {
   const url = (raw || "").trim();
   if (!url) return "#";
   if (/^(https?:|mailto:|tel:|sms:)/i.test(url)) return url;
+  // A bare email address is meant as an email link.
+  if (/^[^\s@/:?#]+@[^\s@/:?#]+\.[^\s@/:?#]+$/.test(url)) return `mailto:${url}`;
   if (/^[a-z][a-z0-9+.-]*:/i.test(url)) return "#";
   if (/^(#|\/|\.\/|\.\.\/|\?)/.test(url)) return url;
-  if (/^[\w-]+(\.[\w-]+)+(\/|$|\?|#)/.test(url) && !/\.html?($|\?|#)/i.test(url)) return `https://${url}`;
+  if (/^[\w-]+(\.[\w-]+)+(\/|$|\?|#)/.test(url) && !/^[\w.-]+\.html?($|\?|#)/i.test(url)) return `https://${url}`;
   return url;
 }
 
@@ -214,7 +216,9 @@ function countdownHtml(ctx: Ctx): string {
   if (cd.showSeconds) units.push(unit("seconds", u.seconds));
   const date = cd.showDate ? `<p class="lp-cd-date">${esc(formatTarget(cd.target, cd.timezone, ctx.config.seo.lang))}</p>` : "";
   const style = ctx.config.design.countdownStyle;
-  return `<section class="lp-countdown lp-cd-${esc(style)}" data-lp-countdown data-target="${esc(iso)}" data-expire="${esc(cd.onExpire)}" data-redirect="${esc(cd.onExpire === "redirect" ? safeUrl(cd.redirectUrl) : "")}" aria-label="${esc(cd.label || "Countdown")}">${
+  // With no usable redirect address the page shows the expiry message instead of freezing at 00.
+  const redirect = cd.onExpire === "redirect" ? safeUrl(cd.redirectUrl) : "";
+  return `<section class="lp-countdown lp-cd-${esc(style)}" data-lp-countdown data-target="${esc(iso)}" data-expire="${esc(cd.onExpire)}" data-redirect="${esc(redirect === "#" ? "" : redirect)}" aria-label="${esc(cd.label || "Countdown")}">${
     cd.label.trim() ? `<p class="lp-cd-label">${esc(cd.label)}</p>` : ""
   }<div class="lp-cd-units" role="timer">${units.join("")}</div>${date}<p class="lp-cd-expired" role="status" hidden>${esc(cd.expiredMessage || "The wait is over!")}</p></section>`;
 }

@@ -61,14 +61,21 @@ export function DesignPanel({ onBrowseTemplates }: { onBrowseTemplates: () => vo
     if (!file) return;
     try {
       const font = await readFont(file);
-      update((c) => ({
-        ...c,
-        design: {
-          ...c.design,
-          customFonts: [...c.design.customFonts, font],
-          headingFont: `${CUSTOM_FONT_PREFIX}${font.id}`,
-        },
-      }));
+      update((c) => {
+        // Brand-Regular and Brand-Bold both read as "Brand"; two fonts with one family name would
+        // replace each other in the page, so a second one is numbered.
+        const taken = new Set(c.design.customFonts.map((f) => f.family.toLowerCase()));
+        let family = font.family;
+        for (let n = 2; taken.has(family.toLowerCase()); n++) family = `${font.family} ${n}`;
+        return {
+          ...c,
+          design: {
+            ...c.design,
+            customFonts: [...c.design.customFonts, { ...font, family }],
+            headingFont: `${CUSTOM_FONT_PREFIX}${font.id}`,
+          },
+        };
+      });
       toast.success(`Font “${font.family}” added`, { description: "Applied to headings. It will be bundled into your export." });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not read font");
