@@ -70,7 +70,7 @@ import {
   storageUsage,
 } from "@/lib/storage";
 import { copyText, downloadHtml, downloadProjectJson, downloadZip, extractConfig, standaloneHtml } from "@/lib/export";
-import { isValidEndpoint } from "@/lib/render";
+import { esc, isValidEndpoint } from "@/lib/render";
 import { zonedToEpoch } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
 
@@ -216,7 +216,9 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
         return;
       }
       const target = e.target as HTMLElement | null;
-      const typing = !!target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+      // A slider or colour picker keeps focus on its <input>, but nobody is typing there: Ctrl+Z must still undo.
+      const textInput = target?.tagName === "INPUT" && !["range", "color", "checkbox", "radio", "file", "button"].includes((target as HTMLInputElement).type);
+      const typing = !!target && (textInput || target.tagName === "TEXTAREA" || target.isContentEditable);
       const key = e.key.toLowerCase();
       if (key === "s") {
         e.preventDefault();
@@ -308,7 +310,11 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
   };
 
   const openInTab = () => {
-    const url = URL.createObjectURL(new Blob([standaloneHtml(config)], { type: "text/html" }));
+    // A blob: page has this app's origin, so the page's own code (custom head code) could read every saved
+    // project. It runs in the same sandbox as the preview instead.
+    const title = esc(config.seo.title.trim() || config.brand.name.trim() || "Preview");
+    const shell = `<!DOCTYPE html><meta charset="utf-8"><title>${title}</title><style>html,body{height:100%;margin:0}iframe{display:block;width:100%;height:100%;border:0}</style><iframe sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" srcdoc="${esc(standaloneHtml(config))}"></iframe>`;
+    const url = URL.createObjectURL(new Blob([shell], { type: "text/html" }));
     window.open(url, "_blank", "noopener");
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };

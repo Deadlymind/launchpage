@@ -44,14 +44,19 @@ export function esc(value: unknown): string {
 
 /** Allows http(s), mailto, tel, anchors and relative URLs; neutralises script URLs. */
 export function safeUrl(raw: string): string {
-  const url = (raw || "").trim();
+  // Tabs and line breaks are dropped as a browser drops them: "java<tab>script:" is still a script URL.
+  const url = (raw || "").replace(/[\t\n\r]/g, "").replace(/^[\u0000-\u0020]+|[\u0000-\u0020]+$/g, "");
   if (!url) return "#";
   if (/^(https?:|mailto:|tel:|sms:)/i.test(url)) return url;
   // A bare email address is meant as an email link.
   if (/^[^\s@/:?#]+@[^\s@/:?#]+\.[^\s@/:?#]+$/.test(url)) return `mailto:${url}`;
+  // example.com:8080/docs is a host with a port, not a scheme.
+  if (/^[\w-]+(\.[\w-]+)+:\d+(\/|$|\?|#)/.test(url)) return `https://${url}`;
   if (/^[a-z][a-z0-9+.-]*:/i.test(url)) return "#";
   if (/^(#|\/|\.\/|\.\.\/|\?)/.test(url)) return url;
-  if (/^[\w-]+(\.[\w-]+)+(\/|$|\?|#)/.test(url) && !/^[\w.-]+\.html?($|\?|#)/i.test(url)) return `https://${url}`;
+  // A bare file name (privacy.pdf, terms.php) is a file next to the page, not a domain.
+  const file = /^[^/?#]+\.(html?|php|aspx?|jsp|pdf|txt|xml|json|csv|zip|png|jpe?g|gif|svg|webp|avif|ico|css|js|docx?|xlsx?|pptx?|mp[34]|webm)($|\?|#)/i;
+  if (/^[\p{L}\p{N}_-]+(\.[\p{L}\p{N}_-]+)+(\/|$|\?|#)/u.test(url) && !file.test(url)) return `https://${url}`;
   return url;
 }
 
@@ -102,7 +107,8 @@ function slug(value: string): string {
 }
 
 function fallbackFaviconSvg(config: PageConfig): string {
-  const letter = (config.brand.name || "L").trim().charAt(0).toUpperCase() || "L";
+  // By code point: charAt(0) of "🚀 Rocket" is half a character, and encoding it threw and took the builder down.
+  const letter = (Array.from((config.brand.name || "L").trim())[0] || "L").toUpperCase();
   const bg = safeColor(config.design.accentColor, "#111111");
   const fg = safeColor(config.design.accentTextColor, "#ffffff");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${bg}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="36" font-weight="700" fill="${fg}">${esc(letter)}</text></svg>`;
@@ -148,7 +154,7 @@ function introHtml(ctx: Ctx): string {
   const c = ctx.config.content;
   const parts: string[] = [];
   if (c.eyebrow.trim()) parts.push(`<p class="lp-eyebrow"><span class="lp-dot" aria-hidden="true"></span>${esc(c.eyebrow)}</p>`);
-  parts.push(`<h1 class="lp-headline">${esc(c.headline || ctx.config.brand.name || "Coming soon")}</h1>`);
+  parts.push(`<h1 class="lp-headline">${esc(c.headline.trim() || ctx.config.brand.name || "Coming soon").replace(/\n/g, "<br>")}</h1>`);
   if (c.description.trim()) parts.push(`<p class="lp-desc">${esc(c.description).replace(/\n/g, "<br>")}</p>`);
   return `<div class="lp-intro">${parts.join("")}</div>`;
 }
@@ -157,7 +163,7 @@ function statusHtml(ctx: Ctx): string {
   const c = ctx.config.content;
   if (!c.showStatus || !c.statusMessage.trim()) return "";
   const icon = UI_ICONS[c.statusLevel] ?? UI_ICONS.info;
-  return `<div class="lp-status lp-level-${esc(c.statusLevel)}" role="status">${svgIcon(icon, 18)}<p>${esc(c.statusMessage)}</p></div>`;
+  return `<div class="lp-status lp-level-${esc(c.statusLevel)}" role="status">${svgIcon(icon, 18)}<p>${esc(c.statusMessage.trim()).replace(/\n/g, "<br>")}</p></div>`;
 }
 
 function progressHtml(ctx: Ctx): string {

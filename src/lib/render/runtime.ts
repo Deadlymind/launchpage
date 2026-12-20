@@ -34,7 +34,17 @@ export const RUNTIME_JS = `/* LaunchPage runtime — countdown, signup form, foo
       if (timer) clearInterval(timer);
       el.classList.add("is-expired");
       set(units.days, "00"); set(units.hours, "00"); set(units.minutes, "00"); set(units.seconds, "00");
-      if (mode === "hide") { el.hidden = true; return; }
+      if (mode === "hide") {
+        el.hidden = true;
+        // A side card that held only the countdown would stay on the page, empty.
+        var box = el.parentNode;
+        if (box && box.classList && box.classList.contains("lp-aside")) {
+          var left = 0;
+          each(box.children, function (c) { if (!c.hidden) left++; });
+          if (!left) box.hidden = true;
+        }
+        return;
+      }
       if (mode === "redirect" && redirect) {
         if (isPreview) {
           var note = el.querySelector(".lp-cd-expired");

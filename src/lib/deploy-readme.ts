@@ -1,7 +1,8 @@
 import type { PageConfig } from "./types";
 import { PAGE_TYPES } from "./defaults";
 import { formatTarget, zonedToIso } from "./timezone";
-import { isValidEndpoint } from "./render";
+import { googleFontsUrl } from "./fonts";
+import { isValidEndpoint, safeUrl } from "./render";
 
 /** README.md bundled into every ZIP export. */
 export function deploymentReadme(config: PageConfig): string {
@@ -12,7 +13,13 @@ export function deploymentReadme(config: PageConfig): string {
     ? "- Signup form: disabled."
     : endpoint && isValidEndpoint(endpoint)
       ? `- Signup form: posts to \`${endpoint}\` (${config.form.submitMode === "ajax" ? "inline, via fetch" : "classic form post"}, ${config.form.encoding === "json" ? "JSON" : "URL-encoded"} body).`
-      : "- Signup form: **not shown** because no valid endpoint was configured. Add one in LaunchPage and export again.";
+      : config.form.fallback === "mailto" && config.contact.email.trim()
+        ? `- Signup form: no valid endpoint was configured, so the page shows an email button to \`${config.contact.email.trim()}\` instead of the form.`
+        : "- Signup form: **not shown** because no valid endpoint was configured. Add one in LaunchPage and export again.";
+  // What the page really does: an empty or unsafe redirect address shows the expiry message, and two uploaded
+  // fonts make no Google request.
+  const redirectTo = config.countdown.onExpire === "redirect" ? safeUrl(config.countdown.redirectUrl) : "";
+  const usesGoogle = googleFontsUrl([config.design.headingFont, config.design.bodyFont]) !== null;
   const isOutage = config.pageType === "maintenance" || config.pageType === "service-unavailable";
 
   return `# ${config.brand.name || "Your page"} — ${type} page
@@ -35,9 +42,9 @@ launchpage-project.json    Re-import this file in LaunchPage to keep editing
 
 ## Page settings at export time
 
-${iso ? `- Countdown target: **${formatTarget(config.countdown.target, config.countdown.timezone, config.seo.lang)}** (\`${iso}\` UTC). The target is stored as an absolute UTC time, so every visitor sees the same countdown whatever their time zone.\n- When it reaches zero: ${config.countdown.onExpire === "redirect" ? `redirect to \`${config.countdown.redirectUrl}\`` : config.countdown.onExpire === "hide" ? "the countdown is hidden" : "the expiry message is shown"}.` : "- Countdown: disabled."}
+${iso ? `- Countdown target: **${formatTarget(config.countdown.target, config.countdown.timezone, config.seo.lang)}** (\`${iso}\` UTC). The target is stored as an absolute UTC time, so every visitor sees the same countdown whatever their time zone.\n- When it reaches zero: ${redirectTo && redirectTo !== "#" ? `redirect to \`${redirectTo}\`` : config.countdown.onExpire === "hide" ? "the countdown is hidden" : "the expiry message is shown"}.` : "- Countdown: disabled."}
 ${formLine}
-- Web fonts: ${["system-sans", "system-serif", "system-mono"].includes(config.design.headingFont) && ["system-sans", "system-serif", "system-mono"].includes(config.design.bodyFont) ? "system fonts only (no external requests)." : "loaded from Google Fonts (uploaded custom fonts are bundled locally)."}
+- Web fonts: ${usesGoogle ? "loaded from Google Fonts (uploaded custom fonts are bundled locally)." : "no external font requests (system fonts and uploaded fonts only)."}
 
 ## Preview locally
 
