@@ -1,5 +1,7 @@
 # LaunchPage
 
+**Live site: [launchpage.deadlymind.com](https://launchpage.deadlymind.com)**
+
 A free visual builder for **coming soon**, **maintenance**, **product launch**, **under construction**, **service unavailable**, **domain for sale** and **waitlist** pages.
 
 Design in the browser with a live preview, then export a standalone website (single HTML file or ZIP with HTML, CSS, JS and assets) that works on any static host, without the builder.
