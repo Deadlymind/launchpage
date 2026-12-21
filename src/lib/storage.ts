@@ -1,8 +1,11 @@
+import { restoreSamples, sampleMetadata } from "./sample-copy";
+import { t } from "@/i18n";
 import type { PageConfig, ProjectMeta } from "./types";
 import { normalizeConfig, uid } from "./defaults";
 
 const INDEX_KEY = "launchpage:projects";
 const PROJECT_KEY = (id: string) => `launchpage:project:${id}`;
+const SAMPLES_KEY = (id: string) => `launchpage:samples:${id}`;
 const LAST_KEY = "launchpage:last";
 
 export class StorageFullError extends Error {
@@ -48,7 +51,7 @@ export function loadProject(id: string): PageConfig | null {
   const raw = safeGet(PROJECT_KEY(id));
   if (!raw) return null;
   try {
-    return normalizeConfig(JSON.parse(raw));
+    return restoreSamples(normalizeConfig(JSON.parse(raw)), safeGet(SAMPLES_KEY(id)));
   } catch {
     return null;
   }
@@ -56,7 +59,12 @@ export function loadProject(id: string): PageConfig | null {
 
 export function saveProject(id: string, name: string, config: PageConfig): ProjectMeta {
   safeSet(PROJECT_KEY(id), JSON.stringify(config));
-  const meta: ProjectMeta = { id, name: name || "Untitled project", updatedAt: Date.now(), templateId: config.templateId };
+  try {
+    const metadata = sampleMetadata(config);
+    if (metadata) localStorage.setItem(SAMPLES_KEY(id), metadata);
+    else localStorage.removeItem(SAMPLES_KEY(id));
+  } catch { /* The project itself is saved even when metadata does not fit. */ }
+  const meta: ProjectMeta = { id, name: name || t("Untitled project"), updatedAt: Date.now(), templateId: config.templateId };
   const list = listProjects().filter((p) => p.id !== id);
   list.unshift(meta);
   writeIndex(list);
@@ -71,6 +79,7 @@ export function createProjectId(): string {
 export function deleteProject(id: string) {
   try {
     localStorage.removeItem(PROJECT_KEY(id));
+    localStorage.removeItem(SAMPLES_KEY(id));
   } catch {
     /* ignore */
   }

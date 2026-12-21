@@ -1,3 +1,4 @@
+import { retainSamples, seedBase } from "./sample-copy";
 import type { PageConfig, PageType } from "./types";
 import { applyPageType, baseConfig } from "./defaults";
 
@@ -384,13 +385,13 @@ export function applyTemplateDesign(config: PageConfig, template: Template): Pag
   } as PageConfig["design"];
   next.seo = { ...next.seo, themeColor: template.design.accentColor ?? next.seo.themeColor };
   if (template.socialPlacement) next.socialPlacement = template.socialPlacement;
-  return next;
+  return retainSamples(config, next);
 }
 
 /** A brand new project built from a template, including its sample content. */
 export function configFromTemplate(templateId: string): PageConfig {
   const template = getTemplate(templateId);
-  let config = baseConfig();
+  let config = seedBase(baseConfig());
   if (template.brandName) {
     config.brand.name = template.brandName;
     config.footer.text = `© {year} ${template.brandName}. All rights reserved.`;

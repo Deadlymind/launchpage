@@ -1,3 +1,4 @@
+import { locale, t } from "@/i18n";
 import type { Asset, FontAsset } from "./types";
 import { uid } from "./defaults";
 
@@ -78,13 +79,19 @@ export async function readFont(file: File): Promise<FontAsset> {
       .replace(/\.[^.]+$/, "")
       .replace(/[-_]+(regular|bold|medium|light|semibold|black|italic|variable|vf|webfont)\b/gi, "")
       .replace(/[-_]+/g, " ")
-      .replace(/[^\w ]/g, "")
-      .trim() || "Custom Font";
+      .replace(/[^\p{L}\p{M}\p{N} ]/gu, "")
+      .trim() || t("Custom Font");
   return { id: uid("font"), name: file.name, mime: FONT_MIME[ext], dataUrl, family };
 }
 
 export function formatBytes(dataUrl: string): string {
   const bytes = Math.round((dataUrl.length - dataUrl.indexOf(",") - 1) * 0.75);
+  if (locale() !== "en") {
+    const mb = bytes >= 1024 * 1024;
+    const unit = mb ? "megabyte" : bytes >= 1024 ? "kilobyte" : "byte";
+    const value = mb ? bytes / 1024 / 1024 : bytes >= 1024 ? bytes / 1024 : bytes;
+    return value.toLocaleString(locale(), { style: "unit", unit, maximumFractionDigits: mb ? 1 : 0 });
+  }
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;

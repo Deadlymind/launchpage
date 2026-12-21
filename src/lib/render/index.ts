@@ -1,9 +1,10 @@
+import { locale, t } from "@/i18n";
 import type { Asset, PageConfig } from "../types";
 import { getPlatform, svgIcon, UI_ICONS } from "../icons";
 import { googleFontsUrl } from "../fonts";
 import { formatTarget, zonedToIso } from "../timezone";
 import { buildCss, safeColor, seeded } from "./css";
-import { PREVIEW_JS, RUNTIME_JS } from "./runtime";
+import { PREVIEW_JS, runtimeJs } from "./runtime";
 
 export interface RenderOptions {
   /** inline: single self-contained HTML. zip: HTML + separate css/js/assets. */
@@ -124,28 +125,28 @@ interface Ctx {
 }
 
 function notice(ctx: Ctx, title: string, body: string): string {
-  return ctx.notices ? `<div class="lp-notice" role="note"><strong>${esc(title)}</strong>${esc(body)}</div>` : "";
+  return ctx.notices ? `<div class="lp-notice" role="note"><strong>${esc(t(title))}</strong>${esc(t(body))}</div>` : "";
 }
 
 function brandHtml(ctx: Ctx): string {
   const { brand } = ctx.config;
   const logo = ctx.logoUrl
-    ? `<img class="lp-logo" src="${esc(ctx.logoUrl)}" alt="${esc(brand.name ? `${brand.name} logo` : "Logo")}">`
+    ? `<img class="lp-logo" src="${esc(ctx.logoUrl)}" alt="${esc(brand.name ? t("{name} logo", { name: brand.name }) : t("Logo"))}">`
     : "";
   const name = brand.showName && brand.name ? `<span>${esc(brand.name)}</span>` : "";
   if (!logo && !name) return "";
-  return `<a class="lp-brand" href="./" aria-label="${esc(brand.name || "Home")}">${logo}${name}</a>`;
+  return `<a class="lp-brand" href="./" aria-label="${esc(brand.name || t("Home"))}">${logo}${name}</a>`;
 }
 
 function socialHtml(ctx: Ctx): string {
   const items = ctx.config.socials.filter((s) => s.url.trim());
   if (!items.length) return "";
-  return `<nav class="lp-social" aria-label="Social media">${items
+  return `<nav class="lp-social" aria-label="${esc(t("Social media"))}">${items
     .map((s) => {
       const p = getPlatform(s.platform);
       const href = safeUrl(s.url);
       const external = /^https?:/i.test(href);
-      return `<a href="${esc(href)}" aria-label="${esc(p.label)}" title="${esc(p.label)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ""}>${svgIcon(p.svg, 18)}</a>`;
+      return `<a href="${esc(href)}" aria-label="${esc(p.id === "email" || p.id === "website" ? t(p.label) : p.label)}" title="${esc(p.id === "email" || p.id === "website" ? t(p.label) : p.label)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ""}>${svgIcon(p.svg, 18)}</a>`;
     })
     .join("")}</nav>`;
 }
@@ -154,7 +155,7 @@ function introHtml(ctx: Ctx): string {
   const c = ctx.config.content;
   const parts: string[] = [];
   if (c.eyebrow.trim()) parts.push(`<p class="lp-eyebrow"><span class="lp-dot" aria-hidden="true"></span>${esc(c.eyebrow)}</p>`);
-  parts.push(`<h1 class="lp-headline">${esc(c.headline.trim() || ctx.config.brand.name || "Coming soon").replace(/\n/g, "<br>")}</h1>`);
+  parts.push(`<h1 class="lp-headline">${esc(c.headline.trim() || ctx.config.brand.name || t("Coming soon")).replace(/\n/g, "<br>")}</h1>`);
   if (c.description.trim()) parts.push(`<p class="lp-desc">${esc(c.description).replace(/\n/g, "<br>")}</p>`);
   return `<div class="lp-intro">${parts.join("")}</div>`;
 }
@@ -170,7 +171,7 @@ function progressHtml(ctx: Ctx): string {
   const c = ctx.config.content;
   if (!c.showProgress) return "";
   const value = Math.max(0, Math.min(100, Math.round(c.progress)));
-  return `<div class="lp-progress"><div class="lp-progress-head"><span>${esc(c.progressLabel || "Progress")}</span><strong>${value}%</strong></div><div class="lp-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}" aria-label="${esc(c.progressLabel || "Progress")}"><div class="lp-progress-bar" style="width:${value}%"></div></div></div>`;
+  return `<div class="lp-progress"><div class="lp-progress-head"><span>${esc(c.progressLabel || t("Progress"))}</span><strong>${value}%</strong></div><div class="lp-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}" aria-label="${esc(c.progressLabel || t("Progress"))}"><div class="lp-progress-bar" style="width:${value}%"></div></div></div>`;
 }
 
 function priceHtml(ctx: Ctx): string {
@@ -207,7 +208,7 @@ function contactHtml(ctx: Ctx): string {
   if (c.phone.trim()) items.push(`<li><a href="tel:${esc(c.phone.replace(/[^\d+]/g, ""))}">${svgIcon(UI_ICONS.phone, 16)}${esc(c.phone.trim())}</a></li>`);
   if (c.address.trim()) items.push(`<li>${svgIcon(UI_ICONS.pin, 16)}<span>${esc(c.address.trim())}</span></li>`);
   if (!items.length) return "";
-  return `<ul class="lp-contact" aria-label="Contact information">${items.join("")}</ul>`;
+  return `<ul class="lp-contact" aria-label="${esc(t("Contact information"))}">${items.join("")}</ul>`;
 }
 
 function countdownHtml(ctx: Ctx): string {
@@ -224,9 +225,9 @@ function countdownHtml(ctx: Ctx): string {
   const style = ctx.config.design.countdownStyle;
   // With no usable redirect address the page shows the expiry message instead of freezing at 00.
   const redirect = cd.onExpire === "redirect" ? safeUrl(cd.redirectUrl) : "";
-  return `<section class="lp-countdown lp-cd-${esc(style)}" data-lp-countdown data-target="${esc(iso)}" data-expire="${esc(cd.onExpire)}" data-redirect="${esc(redirect === "#" ? "" : redirect)}" aria-label="${esc(cd.label || "Countdown")}">${
+  return `<section class="lp-countdown lp-cd-${esc(style)}" data-lp-countdown data-target="${esc(iso)}" data-expire="${esc(cd.onExpire)}" data-redirect="${esc(redirect === "#" ? "" : redirect)}" aria-label="${esc(cd.label || t("Countdown timer"))}">${
     cd.label.trim() ? `<p class="lp-cd-label">${esc(cd.label)}</p>` : ""
-  }<div class="lp-cd-units" role="timer">${units.join("")}</div>${date}<p class="lp-cd-expired" role="status" hidden>${esc(cd.expiredMessage || "The wait is over!")}</p></section>`;
+  }<div class="lp-cd-units" role="timer">${units.join("")}</div>${date}<p class="lp-cd-expired" role="status" hidden>${esc(cd.expiredMessage || t("The wait is over!"))}</p></section>`;
 }
 
 function formHtml(ctx: Ctx): string {
@@ -236,8 +237,8 @@ function formHtml(ctx: Ctx): string {
   if (!endpoint || !isValidEndpoint(endpoint)) {
     const email = ctx.config.contact.email.trim();
     if (f.fallback === "mailto" && email) {
-      const subject = encodeURIComponent(`${f.buttonLabel || "Sign up"} — ${ctx.config.brand.name}`);
-      return `<div class="lp-form"><a class="lp-btn lp-btn-primary" href="mailto:${esc(email)}?subject=${subject}">${esc(f.buttonLabel || "Contact us")}</a><p class="lp-form-note">Opens your email app to contact ${esc(email)}.</p></div>`;
+      const subject = encodeURIComponent(`${f.buttonLabel || t("Sign up")} — ${ctx.config.brand.name}`);
+      return `<div class="lp-form"><a class="lp-btn lp-btn-primary" href="mailto:${esc(email)}?subject=${subject}">${esc(f.buttonLabel || t("Contact us"))}</a><p class="lp-form-note">${esc(t("Opens your email app to contact {email}.", { email }))}</p></div>`;
     }
     return notice(
       ctx,
@@ -248,10 +249,10 @@ function formHtml(ctx: Ctx): string {
     );
   }
   const nameInput = f.includeName
-    ? `<label class="lp-sr" for="lp-name">Name</label><input class="lp-input" id="lp-name" name="${esc(f.nameField || "name")}" type="text" placeholder="Your name" autocomplete="name">`
+    ? `<label class="lp-sr" for="lp-name">${esc(t("Name"))}</label><input class="lp-input" id="lp-name" name="${esc(f.nameField || "name")}" type="text" placeholder="${esc(t("Your name"))}" autocomplete="name">`
     : "";
   return `<form class="lp-form" action="${esc(endpoint)}" method="POST" data-lp-form data-mode="${esc(f.submitMode)}" data-encoding="${esc(f.encoding)}" data-success="${esc(f.successMessage)}" data-error="${esc(f.errorMessage)}" novalidate>
-<div class="lp-form-row">${nameInput}<label class="lp-sr" for="lp-email">Email address</label><input class="lp-input" id="lp-email" name="${esc(f.emailField || "email")}" type="email" required placeholder="${esc(f.placeholder)}" autocomplete="email"><button class="lp-btn lp-btn-primary" type="submit">${esc(f.buttonLabel || "Subscribe")}</button></div>
+<div class="lp-form-row">${nameInput}<label class="lp-sr" for="lp-email">${esc(t("Email address"))}</label><input class="lp-input" id="lp-email" dir="ltr" name="${esc(f.emailField || "email")}" type="email" required placeholder="${esc(f.placeholder)}" autocomplete="email"><button class="lp-btn lp-btn-primary" type="submit">${esc(f.buttonLabel || t("Subscribe"))}</button></div>
 <input class="lp-hp" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
 <p class="lp-form-msg" role="status" aria-live="polite"></p>${f.privacyNote.trim() ? `<p class="lp-form-note">${esc(f.privacyNote)}</p>` : ""}
 </form>`;
@@ -270,8 +271,8 @@ function footerHtml(ctx: Ctx): string {
         .map((l) => `<a href="${esc(safeUrl(l.url))}">${esc(l.label)}</a>`)
         .join("")
     : "";
-  const credit = f.enabled && f.showCredit ? `<p class="lp-credit">Made with LaunchPage</p>` : "";
-  return `<footer class="lp-footer">${text ? `<p>${text}</p>` : ""}${links ? `<nav aria-label="Footer">${links}</nav>` : ""}${socials}${credit}</footer>`;
+  const credit = f.enabled && f.showCredit ? `<p class="lp-credit">${esc(t("Made with LaunchPage"))}</p>` : "";
+  return `<footer class="lp-footer">${text ? `<p>${text}</p>` : ""}${links ? `<nav aria-label="${esc(t("Footer"))}">${links}</nav>` : ""}${socials}${credit}</footer>`;
 }
 
 function backgroundHtml(config: PageConfig, hasImage: boolean): string {
@@ -313,6 +314,10 @@ function backgroundHtml(config: PageConfig, hasImage: boolean): string {
 }
 
 /* ------------------------------------------------------------------ render */
+
+export function pageDirection(language: string) {
+  return /^(ar|ur|fa|he|ps|sd|dv|yi|ckb)(?:-|$)/i.test(language || locale()) ? "rtl" : "ltr";
+}
 
 export function renderSite(config: PageConfig, options: RenderOptions): RenderResult {
   const inline = options.target === "inline";
@@ -357,7 +362,7 @@ export function renderSite(config: PageConfig, options: RenderOptions): RenderRe
   }
 
   const css = buildCss(config, { background: backgroundUrl, fonts: fontUrls });
-  const js = RUNTIME_JS;
+  const js = runtimeJs();
 
   const ctx: Ctx = {
     config,
@@ -403,7 +408,7 @@ export function renderSite(config: PageConfig, options: RenderOptions): RenderRe
   }
 
   const seo = config.seo;
-  const title = seo.title.trim() || config.brand.name || "Coming soon";
+  const title = seo.title.trim() || config.brand.name || t("Coming soon");
   const description = seo.description.trim() || config.content.description.trim();
   const siteUrl = seo.siteUrl.trim() && isValidEndpoint(seo.siteUrl.trim()) ? seo.siteUrl.trim() : "";
   const fontsHref = googleFontsUrl([d.headingFont, d.bodyFont]);
@@ -433,7 +438,7 @@ export function renderSite(config: PageConfig, options: RenderOptions): RenderRe
             : `<link rel="stylesheet" href="${esc(fontsHref)}">`
         }`
       : "",
-    inline ? `<style>\n${css}\n</style>` : `<link rel="stylesheet" href="assets/css/styles.css">`,
+    inline ? `<style>\n${css.replace(/<\/style/gi, "\\3c /style")}\n</style>` : `<link rel="stylesheet" href="assets/css/styles.css">`,
     seo.customHead.trim() ? `<!-- Custom head code -->\n${seo.customHead.trim()}` : "",
   ]
     .filter(Boolean)
@@ -447,8 +452,8 @@ export function renderSite(config: PageConfig, options: RenderOptions): RenderRe
   const script = inline ? `<script>\n${js}\n</script>` : `<script src="assets/js/main.js" defer></script>`;
 
   const html = `<!DOCTYPE html>
-<!-- Built with LaunchPage — standalone page, no builder required. -->
-<html lang="${esc(seo.lang || "en")}">
+<!-- ${esc(t("Made with LaunchPage"))} -->
+<html lang="${esc(seo.lang || locale())}" dir="${pageDirection(seo.lang)}">
 <head>
 ${head}
 </head>

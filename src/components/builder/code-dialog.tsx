@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "@/use-locale";
+import { t } from "@/i18n";
 import { useMemo, useState } from "react";
 import { CheckIcon, CopyIcon, DownloadIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -9,11 +11,12 @@ import type { PageConfig } from "@/lib/types";
 import { copyText, downloadHtml, standaloneHtml } from "@/lib/export";
 
 export function CodeDialog({ open, onOpenChange, config }: { open: boolean; onOpenChange: (o: boolean) => void; config: PageConfig }) {
-  const html = useMemo(() => (open ? standaloneHtml(config) : ""), [open, config]);
+  const lang = useLocale();
+  const html = useMemo(() => (open ? standaloneHtml(config) : ""), [open, config, lang]);
   const [copied, setCopied] = useState(false);
-  const kb = (new Blob([html]).size / 1024).toFixed(1);
+  const kb = (new Blob([html]).size / 1024).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false });
   // Keep the code view responsive even with large inline images.
-  const shown = html.replace(/data:([a-z0-9.+/-]+);base64,[A-Za-z0-9+/=]{200,}/gi, (_m, mime) => `data:${mime};base64,…(embedded file)…`);
+  const shown = html.replace(/data:([a-z0-9.+/-]+);base64,[A-Za-z0-9+/=]{200,}/gi, (_m, mime) => `data:${mime};base64,…(${t("embedded file")})…`);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -24,10 +27,10 @@ export function CodeDialog({ open, onOpenChange, config }: { open: boolean; onOp
             One self-contained file ({kb} KB) with inline CSS, JavaScript and embedded images. Paste it into any host as <code>index.html</code>.
           </DialogDescription>
         </DialogHeader>
-        <pre className="scrollbar-thin min-h-0 flex-1 overflow-auto rounded-lg border bg-muted/50 p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-all">
+        <pre dir="ltr" className="scrollbar-thin min-h-0 flex-1 overflow-auto rounded-lg border bg-muted/50 p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-all">
           {shown}
         </pre>
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <Button variant="outline" onClick={() => downloadHtml(config)}>
             <DownloadIcon /> Download .html
           </Button>

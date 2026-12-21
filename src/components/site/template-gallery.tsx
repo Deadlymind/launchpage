@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { useRouter } from "next/navigation";
 import { TemplateCard } from "@/components/templates/template-card";
 import { TemplateThumb } from "@/components/preview/preview-frame";
@@ -31,6 +33,25 @@ export function TemplateGallery({ limit }: { limit?: number }) {
   );
 }
 
+export function ExampleFiles() {
+  useLocale();
+  return (
+    <pre dir="ltr" className="overflow-x-auto p-5 font-mono text-[13px] leading-relaxed">
+      {`index.html
+assets/
+  css/styles.css
+  js/main.js
+  images/logo.svg
+  images/background.webp
+  fonts/brand-display.woff2
+favicon.png
+robots.txt
+README.md               ← ${t("deploy guide")}
+launchpage-project.json ← ${t("re-import to edit")}`}
+    </pre>
+  );
+}
+
 export function HeroPreview() {
   const mounted = useMounted();
   return (
@@ -41,7 +62,7 @@ export function HeroPreview() {
           <span className="size-2.5 rounded-full bg-red-400" />
           <span className="size-2.5 rounded-full bg-amber-400" />
           <span className="size-2.5 rounded-full bg-emerald-400" />
-          <span className="ml-3 flex-1 truncate rounded-md bg-background px-2 py-0.5 text-[11px] text-muted-foreground">orbit.app — launching soon</span>
+          <span className="ms-3 flex-1 truncate rounded-md bg-background px-2 py-0.5 text-[11px] text-muted-foreground"><bdi>orbit.app</bdi> — <span>Launching soon</span></span>
         </div>
         {mounted ? <HeroThumb /> : <div className="aspect-[16/10] w-full bg-gradient-to-br from-violet-950 to-black" />}
       </div>

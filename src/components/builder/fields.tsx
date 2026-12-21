@@ -79,6 +79,7 @@ export function TextField({
       <Input
         id={id}
         type={type}
+        dir={type === "email" || type === "tel" || label.includes("URL") ? "ltr" : "auto"}
         value={value}
         placeholder={placeholder}
         aria-invalid={invalid || undefined}
@@ -125,6 +126,7 @@ export function TextAreaField({
       <Textarea
         id={id}
         value={value}
+        dir={mono ? "ltr" : "auto"}
         rows={rows}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
@@ -294,7 +296,7 @@ export function Segmented<T extends string>({
             )}
           >
             {o.icon}
-            <span className="truncate">{o.label}</span>
+            <span className="max-w-full text-center [overflow-wrap:anywhere]">{o.label}</span>
           </button>
         );
       })}

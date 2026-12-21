@@ -1,3 +1,4 @@
+import { seedPage } from "./sample-copy";
 import type { PageConfig, PageType } from "./types";
 import { epochToZonedLocal, localTimeZone } from "./timezone";
 
@@ -220,6 +221,7 @@ export function applyPageType(config: PageConfig, type: PageType, replaceText = 
       title: `${next.brand.name || "My site"} — ${p.seoTitleSuffix}`,
       description: p.content.description ?? next.seo.description,
     };
+    return seedPage(config, next, p);
   }
   return next;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translate, locale } from "@/i18n";
 import { LanguageMenu } from "../../app/language";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -71,7 +72,7 @@ import {
   storageUsage,
 } from "@/lib/storage";
 import { copyText, downloadHtml, downloadProjectJson, downloadZip, extractConfig, standaloneHtml } from "@/lib/export";
-import { esc, isValidEndpoint } from "@/lib/render";
+import { esc, isValidEndpoint, pageDirection } from "@/lib/render";
 import { zonedToEpoch } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
 
@@ -80,13 +81,20 @@ import { cn } from "@/lib/utils";
 interface Session {
   id: string;
   name: string;
+  nameTemplate?: string;
   config: PageConfig;
   firstRun: boolean;
 }
 
 function newSession(templateId: string, firstRun = false): Session {
   const t = getTemplate(templateId);
-  return { id: createProjectId(), name: t.brandName ?? `${t.name} page`, config: configFromTemplate(t.id), firstRun };
+  return {
+    id: createProjectId(),
+    name: t.brandName ?? translate("{name} page", { name: translate(t.name) }),
+    nameTemplate: t.brandName ? undefined : t.name,
+    config: configFromTemplate(t.id),
+    firstRun,
+  };
 }
 
 function bootSession(): Session {
@@ -100,7 +108,7 @@ function bootSession(): Session {
     const config = loadProject(id);
     if (config) {
       const meta = listProjects().find((p) => p.id === id);
-      return { id, name: meta?.name ?? "Untitled project", config, firstRun: false };
+      return { id, name: meta?.name ?? translate("Untitled project"), config, firstRun: false };
     }
   }
   return newSession("gradient", true);
@@ -131,7 +139,12 @@ function BuilderLoader() {
 
   // Drop one-shot URL params (?template=, ?new=) so a refresh reopens the saved project.
   useEffect(() => {
-    if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("template") || url.searchParams.has("new")) {
+      url.searchParams.delete("template");
+      url.searchParams.delete("new");
+      window.history.replaceState(window.history.state, "", url);
+    }
   }, []);
 
   return (
@@ -149,7 +162,8 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
   const editor = useEditor();
   const { config, undo, redo, canUndo, canRedo, update } = editor;
 
-  const [name, setName] = useState(session.name);
+  const [customName, setName] = useState(session.nameTemplate ? undefined : session.name);
+  const name = customName ?? translate("{name} page", { name: translate(session.nameTemplate!) });
   const [device, setDevice] = useState<Device>("desktop");
   const [tab, setTab] = useState("content");
   const [sim, setSim] = useState<SimMode>("live");
@@ -313,8 +327,8 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
   const openInTab = () => {
     // A blob: page has this app's origin, so the page's own code (custom head code) could read every saved
     // project. It runs in the same sandbox as the preview instead.
-    const title = esc(config.seo.title.trim() || config.brand.name.trim() || "Preview");
-    const shell = `<!DOCTYPE html><meta charset="utf-8"><title>${title}</title><style>html,body{height:100%;margin:0}iframe{display:block;width:100%;height:100%;border:0}</style><iframe sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" srcdoc="${esc(standaloneHtml(config))}"></iframe>`;
+    const title = esc(config.seo.title.trim() || config.brand.name.trim() || translate("Preview"));
+    const shell = `<!DOCTYPE html><html lang="${esc(config.seo.lang || locale())}" dir="${pageDirection(config.seo.lang)}"><meta charset="utf-8"><title>${title}</title><style>html,body{height:100%;margin:0}iframe{display:block;width:100%;height:100%;border:0}</style><iframe sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" srcdoc="${esc(standaloneHtml(config))}"></iframe></html>`;
     const url = URL.createObjectURL(new Blob([shell], { type: "text/html" }));
     window.open(url, "_blank", "noopener");
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
@@ -327,7 +341,7 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
       const imported = normalizeConfig(extractConfig(parsed));
       const s: Session = {
         id: createProjectId(),
-        name: `${imported.brand.name || "Imported"} (imported)`,
+        name: translate("{name} (imported)", { name: imported.brand.name || translate("Imported") }),
         config: imported,
         firstRun: false,
       };
@@ -336,7 +350,7 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
       onSwitch(s);
       toast.success("Project imported", { description: "Opened as a new project. Your previous work is still saved." });
     } catch (err) {
-      toast.error("Import failed", { description: err instanceof Error ? err.message : "The file is not valid JSON." });
+      toast.error("Import failed", { description: err instanceof StorageFullError ? err.message : err instanceof SyntaxError ? "The file is not valid JSON." : "Not a LaunchPage project file." });
     } finally {
       if (importInput.current) importInput.current.value = "";
     }
@@ -415,7 +429,7 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
           })}
         </div>
 
-        <div className="ml-auto flex items-center gap-0.5 md:ml-0">
+        <div className="ms-auto flex items-center gap-0.5 md:ms-0">
           <Tooltip>
             <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Undo" disabled={!canUndo} onClick={undo} />}>
               <Undo2Icon />
@@ -445,7 +459,7 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
           <LanguageMenu />
           <ThemeToggle className="hidden size-7 sm:inline-flex" />
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button size="sm" className="ml-1 gap-1.5" />}>
+            <DropdownMenuTrigger render={<Button size="sm" aria-label="Export" className="ms-1 gap-1.5" />}>
               <DownloadIcon /> <span className="hidden sm:inline">Export</span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-72">
@@ -492,7 +506,7 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
       <div className="flex min-h-0 flex-1">
         <aside
           className={cn(
-            "flex min-h-0 w-full shrink-0 flex-col border-r bg-background lg:flex lg:w-[380px]",
+            "flex min-h-0 w-full shrink-0 flex-col border-e bg-background lg:flex lg:w-[380px]",
             mobileView === "edit" ? "flex" : "hidden",
           )}
         >
@@ -533,13 +547,13 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
         >
           <PreviewFrame config={previewConfig} device={device} simulateFrom={simulateFrom} nonce={nonce} className="flex-1" />
           <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center px-3">
-            <div className="pointer-events-auto flex items-center gap-2 rounded-full border bg-background/90 px-3 py-1 text-[11px] text-muted-foreground shadow-sm backdrop-blur">
+            <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-xl border bg-background/90 px-3 py-1 text-[11px] text-muted-foreground shadow-sm backdrop-blur">
               <span className="font-medium text-foreground">{DEVICES[device].label}</span>
               {sim !== "live" && config.countdown.enabled && (
                 <>
                   <span className="h-3 w-px bg-border" />
                   <TimerIcon className="size-3 text-primary" />
-                  <span>Simulating {sim === "expired" ? "expired state" : sim === "10s" ? "last 10 seconds" : "last minute"}</span>
+                  <span translate="no">{translate(sim === "expired" ? "Simulating expired state" : sim === "10s" ? "Simulating last 10 seconds" : "Simulating last minute")}</span>
                   <button type="button" className="font-medium text-primary hover:underline" onClick={() => setNonce((n) => n + 1)}>
                     Replay
                   </button>
@@ -615,12 +629,12 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
           const cfg = loadProject(id);
           if (!cfg) return toast.error("This project could not be loaded.");
           setProjectsOpen(false);
-          switchTo({ id, name: projects.find((p) => p.id === id)?.name ?? "Project", config: cfg, firstRun: false });
+          switchTo({ id, name: projects.find((p) => p.id === id)?.name ?? translate("Project"), config: cfg, firstRun: false });
         }}
         onDuplicate={(id) => {
           const cfg = id === session.id ? config : loadProject(id);
           if (!cfg) return;
-          const copyName = `Copy of ${id === session.id ? name : (projects.find((p) => p.id === id)?.name ?? "project")}`;
+          const copyName = translate("Copy of {name}", { name: id === session.id ? name : (projects.find((p) => p.id === id)?.name ?? translate("Project")) });
           try {
             saveProject(createProjectId(), copyName, cfg);
             persist(config, name);

@@ -1,5 +1,7 @@
 "use client";
 
+import { t, locale } from "@/i18n";
+import { sampleFooter, titlePrefix } from "@/lib/sample-copy";
 import { useId, useMemo } from "react";
 import {
   AlignLeftIcon,
@@ -51,6 +53,11 @@ function relative(ms: number): string {
   const d = Math.floor(abs / 86400000);
   const h = Math.floor((abs % 86400000) / 3600000);
   const m = Math.floor((abs % 3600000) / 60000);
+  if (locale() !== "en") {
+    const amount = (unit: string, value: number) => new Intl.NumberFormat(locale(), { style: "unit", unit, unitDisplay: "short" }).format(value);
+    const duration = d ? amount("day", d) + " " + amount("hour", h) : h ? amount("hour", h) + " " + amount("minute", m) : amount("minute", m);
+    return t(ms >= 0 ? "in {duration}" : "{duration} ago", { duration });
+  }
   const parts = d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
   return ms >= 0 ? `in ${parts}` : `${parts} ago`;
 }
@@ -88,7 +95,7 @@ export function ContentPanel() {
               aria-pressed={p.id === config.pageType}
               title={p.description}
               className={cn(
-                "flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors hover:bg-muted",
+                "flex items-center gap-2 rounded-lg border px-2.5 py-2 text-start text-xs font-medium transition-colors hover:bg-muted",
                 p.id === config.pageType && "border-primary bg-primary/5 text-primary ring-1 ring-primary/30",
               )}
             >
@@ -109,8 +116,8 @@ export function ContentPanel() {
               // The page title and footer were written with the old name; while they are still in that
               // automatic form they follow the new name, so an export never ships the template's brand.
               const old = c.brand.name;
-              const pre = (n: string) => `${n || "My site"} — `;
-              const foot = (n: string) => `© {year} ${n}. All rights reserved.`;
+              const pre = titlePrefix;
+              const foot = sampleFooter;
               return {
                 ...c,
                 brand: { ...c.brand, name },
@@ -200,8 +207,8 @@ export function ContentPanel() {
             </div>
             {Number.isFinite(targetEpoch) ? (
               <Callout tone={now && targetEpoch < now ? "warning" : "info"}>
-                Ends <strong>{formatTarget(cd.target, cd.timezone, config.seo.lang)}</strong>
-                {now ? ` (${relative(targetEpoch - now)})` : ""}. Stored in the export as{" "}
+                Ends <strong>{formatTarget(cd.target, cd.timezone, locale())}</strong>
+                {now ? <span translate="no">{` (${relative(targetEpoch - now)})`}</span> : null}. Stored in the export as{" "}
                 <code className="font-mono">{new Date(targetEpoch).toISOString()}</code>, so it is identical for every visitor.
               </Callout>
             ) : (
@@ -406,7 +413,7 @@ export function ContentPanel() {
                   <option value="ghost">Text link</option>
                 </NativeSelect>
               </div>
-              <Input value={b.url} aria-label="Button URL" placeholder="https://… or mailto:…" onChange={(e) => upd({ url: e.target.value })} className="h-8 font-mono text-xs" />
+              <Input value={b.url} aria-label="Button URL" placeholder="https://… or mailto:…" onChange={(e) => upd({ url: e.target.value })} dir="ltr" className="h-8 font-mono text-xs" />
               <label className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Switch size="sm" checked={b.newTab} onCheckedChange={(newTab) => upd({ newTab })} /> Open in new tab
               </label>
@@ -449,7 +456,7 @@ export function ContentPanel() {
                   </option>
                 ))}
               </NativeSelect>
-              <Input value={s.url} aria-label="Profile URL" placeholder={getPlatform(s.platform).placeholder} onChange={(e) => upd({ url: e.target.value })} className="h-8 font-mono text-xs" />
+              <Input value={s.url} aria-label="Profile URL" placeholder={getPlatform(s.platform).placeholder} onChange={(e) => upd({ url: e.target.value })} dir="ltr" className="h-8 font-mono text-xs" />
             </div>
           )}
         />
@@ -469,7 +476,7 @@ export function ContentPanel() {
               onChange={(text) => set("footer", { text })}
               hint={
                 <>
-                  <code className="font-mono">{"{year}"}</code> is replaced by the current year, live.
+                  <code dir="ltr" className="font-mono">{"{year}"}</code> is replaced by the current year, live.
                 </>
               }
             />
@@ -483,7 +490,7 @@ export function ContentPanel() {
                 renderItem={(l, upd) => (
                   <div className="grid grid-cols-2 gap-2">
                     <Input value={l.label} aria-label="Link label" onChange={(e) => upd({ label: e.target.value })} className="h-8 text-sm" />
-                    <Input value={l.url} aria-label="Link URL" onChange={(e) => upd({ url: e.target.value })} className="h-8 font-mono text-xs" />
+                    <Input value={l.url} aria-label="Link URL" onChange={(e) => upd({ url: e.target.value })} dir="ltr" className="h-8 font-mono text-xs" />
                   </div>
                 )}
               />

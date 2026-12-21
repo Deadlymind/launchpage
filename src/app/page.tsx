@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { SiteFooter, SiteHeader } from "@/components/site/site-header";
-import { HeroPreview, TemplateGallery } from "@/components/site/template-gallery";
+import { ExampleFiles, HeroPreview, TemplateGallery } from "@/components/site/template-gallery";
 import { PageTypeIcon } from "@/components/builder/page-type-icon";
 import { PAGE_TYPES } from "@/lib/defaults";
 import { TEMPLATES } from "@/lib/templates";
@@ -211,19 +211,7 @@ export default function Home() {
             <div className="flex items-center gap-2 border-b border-white/10 px-4 py-2.5 text-xs text-neutral-400">
               <FileArchiveIcon className="size-3.5" /> orbit-site.zip
             </div>
-            <pre className="overflow-x-auto p-5 font-mono text-[13px] leading-relaxed">
-              {`index.html
-assets/
-  css/styles.css
-  js/main.js
-  images/logo.svg
-  images/background.webp
-  fonts/brand-display.woff2
-favicon.png
-robots.txt
-README.md              ← deploy guide
-launchpage-project.json ← re-import to edit`}
-            </pre>
+            <ExampleFiles />
           </div>
         </section>
 

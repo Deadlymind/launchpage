@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n";
 import { CodeIcon, DownloadIcon, FileJsonIcon, ImageIcon, SearchIcon, UploadIcon } from "lucide-react";
 import { Accordion } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,7 @@ import { isValidEndpoint } from "@/lib/render";
 export function SettingsPanel({ onExportJson, onImportJson }: { onExportJson: () => void; onImportJson: () => void }) {
   const { config, set } = useEditor();
   const seo = config.seo;
-  const title = seo.title.trim() || config.brand.name || "Coming soon";
+  const title = seo.title.trim() || config.brand.name || t("Coming soon");
   const description = seo.description.trim() || config.content.description.trim();
   const site = seo.siteUrl.trim();
   const siteOk = !site || isValidEndpoint(site);
@@ -75,10 +76,10 @@ export function SettingsPanel({ onExportJson, onImportJson }: { onExportJson: ()
           Projects autosave to this browser. Export a project file to back it up, move it to another computer, or share it with a teammate.
         </p>
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="outline" size="sm" onClick={onExportJson}>
+          <Button variant="outline" size="sm" className="h-auto min-h-8 whitespace-normal" onClick={onExportJson}>
             <DownloadIcon /> Export JSON
           </Button>
-          <Button variant="outline" size="sm" onClick={onImportJson}>
+          <Button variant="outline" size="sm" className="h-auto min-h-8 whitespace-normal" onClick={onImportJson}>
             <UploadIcon /> Import JSON
           </Button>
         </div>

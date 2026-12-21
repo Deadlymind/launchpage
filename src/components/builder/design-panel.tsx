@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n";
 import { useRef } from "react";
 import {
   AlignCenterIcon,
@@ -76,7 +77,7 @@ export function DesignPanel({ onBrowseTemplates }: { onBrowseTemplates: () => vo
           },
         };
       });
-      toast.success(`Font “${font.family}” added`, { description: "Applied to headings. It will be bundled into your export." });
+      toast.success(<span translate="no">{t("Font “{name}” added", { name: font.family })}</span>, { description: "Applied to headings. It will be bundled into your export." });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not read font");
     } finally {
@@ -334,7 +335,7 @@ export function DesignPanel({ onBrowseTemplates }: { onBrowseTemplates: () => vo
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  aria-label={`Remove ${f.family}`}
+                  translate="no" aria-label={t("Remove {name}", { name: f.family })}
                   onClick={() =>
                     update((c) => {
                       const key = `${CUSTOM_FONT_PREFIX}${f.id}`;

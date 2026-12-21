@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { useState } from "react";
 import { CopyIcon, FolderOpenIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -10,13 +12,13 @@ import type { ProjectMeta } from "@/lib/types";
 import { getTemplate } from "@/lib/templates";
 import { useNow } from "@/hooks/use-client";
 
-function ago(ts: number, now: number) {
+function ago(ts: number, now: number, lang: string) {
   if (!now) return "";
   const s = Math.max(0, Math.round((now - ts) / 1000));
   if (s < 60) return "just now";
   if (s < 3600) return `${Math.floor(s / 60)} min ago`;
   if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-  return new Date(ts).toLocaleDateString();
+  return new Date(ts).toLocaleDateString(lang);
 }
 
 export function ProjectsDialog({
@@ -42,6 +44,7 @@ export function ProjectsDialog({
   onDelete: (id: string) => void;
   onRename: (id: string, name: string) => void;
 }) {
+  const lang = useLocale();
   const now = useNow();
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -60,12 +63,12 @@ export function ProjectsDialog({
         </Button>
         <div className="scrollbar-thin -mx-1 grid max-h-[50vh] grid-cols-1 gap-1.5 overflow-y-auto px-1">
           {projects.map((p) => {
-            const t = getTemplate(p.templateId);
+            const template = getTemplate(p.templateId);
             const isCurrent = p.id === currentId;
             return (
               <div key={p.id} className="flex items-center gap-3 rounded-lg border p-2.5">
                 <div className="flex h-9 w-9 shrink-0 overflow-hidden rounded-md ring-1 ring-border">
-                  {t.swatch.map((c) => (
+                  {template.swatch.map((c) => (
                     <span key={c} className="flex-1" style={{ background: c }} />
                   ))}
                 </div>
@@ -87,7 +90,7 @@ export function ProjectsDialog({
                     </p>
                   )}
                   <p className="text-[11px] text-muted-foreground">
-                    {t.name} · {ago(p.updatedAt, now)}
+                    {template.name} · {ago(p.updatedAt, now, lang)}
                   </p>
                 </div>
                 {confirmDelete === p.id ? (
@@ -110,14 +113,14 @@ export function ProjectsDialog({
                 ) : (
                   <div className="flex items-center gap-0.5">
                     {!isCurrent && (
-                      <Button size="icon-sm" variant="ghost" aria-label={`Open ${p.name}`} onClick={() => onOpen(p.id)}>
+                      <Button size="icon-sm" variant="ghost" translate="no" aria-label={t("Open {name}", { name: p.name })} onClick={() => onOpen(p.id)}>
                         <FolderOpenIcon />
                       </Button>
                     )}
                     <Button
                       size="icon-sm"
                       variant="ghost"
-                      aria-label={`Rename ${p.name}`}
+                      translate="no" aria-label={t("Rename {name}", { name: p.name })}
                       onClick={() => {
                         setDraft(p.name);
                         setEditing(p.id);
@@ -125,10 +128,10 @@ export function ProjectsDialog({
                     >
                       <PencilIcon />
                     </Button>
-                    <Button size="icon-sm" variant="ghost" aria-label={`Duplicate ${p.name}`} onClick={() => onDuplicate(p.id)}>
+                    <Button size="icon-sm" variant="ghost" translate="no" aria-label={t("Duplicate {name}", { name: p.name })} onClick={() => onDuplicate(p.id)}>
                       <CopyIcon />
                     </Button>
-                    <Button size="icon-sm" variant="ghost" aria-label={`Delete ${p.name}`} className="hover:text-destructive" onClick={() => setConfirmDelete(p.id)}>
+                    <Button size="icon-sm" variant="ghost" translate="no" aria-label={t("Delete {name}", { name: p.name })} className="hover:text-destructive" onClick={() => setConfirmDelete(p.id)}>
                       <Trash2Icon />
                     </Button>
                   </div>
@@ -140,7 +143,7 @@ export function ProjectsDialog({
         <div className="grid gap-1">
           <div className="flex justify-between text-[11px] text-muted-foreground">
             <span>Browser storage used</span>
-            <span className="tabular-nums">{usageMb.toFixed(2)} MB of ~5 MB</span>
+            <span className="tabular-nums">{usageMb.toLocaleString(lang, { maximumFractionDigits: 2, minimumFractionDigits: 2 })} MB of ~5 MB</span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-muted">
             <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (usageMb / 5) * 100)}%` }} />

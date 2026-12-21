@@ -7,11 +7,11 @@ import { cn } from "@/lib/utils";
 
 export function Logo({ className }: { className?: string }) {
   return (
-    <Link translate="no" href="/" className={cn("flex items-center gap-2 font-semibold tracking-tight", className)} aria-label="LaunchPage home">
+    <Link href="/" className={cn("flex items-center gap-2 font-semibold tracking-tight", className)} aria-label="LaunchPage home">
       <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
         <RocketIcon className="size-4" />
       </span>
-      LaunchPage
+      <span translate="no">LaunchPage</span>
     </Link>
   );
 }
@@ -21,9 +21,9 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       {/* At 320px the logo, the theme switch and the button need every pixel:
           the gap is small on phones and the button a little narrower below 360px. */}
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-6 sm:px-6">
+      <div className="mx-auto flex min-h-16 max-w-6xl items-center gap-1 px-2 sm:gap-3 sm:px-6 lg:gap-6">
         <Logo />
-        <nav className="hidden items-center gap-5 text-sm text-muted-foreground md:flex" aria-label="Main">
+        <nav className="hidden items-center gap-3 text-sm lg:gap-5 text-muted-foreground md:flex" aria-label="Main">
           <Link href="/#features" className="hover:text-foreground">
             Features
           </Link>
@@ -37,10 +37,10 @@ export function SiteHeader() {
             FAQ
           </Link>
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-1 sm:gap-2">
           <LanguageMenu />
           <ThemeToggle />
-          <Link href="/builder" className={buttonVariants({ size: "lg", className: "px-4 max-[359px]:px-3" })}>
+          <Link href="/builder" className={buttonVariants({ size: "lg", className: "max-w-[32vw] whitespace-normal text-center px-2 sm:px-4" })}>
             Open editor
           </Link>
         </div>

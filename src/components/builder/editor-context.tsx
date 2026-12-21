@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useReducer, type ReactNode } from "react";
+import { useLocale } from "@/use-locale";
+import { localizeSamples, retainSamples } from "@/lib/sample-copy";
 import type { PageConfig } from "@/lib/types";
 
 interface HistoryState {
@@ -23,8 +25,10 @@ const COALESCE_MS = 900;
 function reducer(state: HistoryState, action: Action): HistoryState {
   switch (action.type) {
     case "change": {
-      const next = action.fn(state.present);
-      if (next === state.present) return state;
+      const current = localizeSamples(state.present);
+      const change = action.fn(current);
+      if (change === current) return state;
+      const next = retainSamples(current, change);
       const coalesce = action.key !== null && action.key === state.lastKey && action.time - state.lastTime < COALESCE_MS;
       return {
         past: coalesce ? state.past : [...state.past.slice(-LIMIT), state.present],
@@ -71,6 +75,7 @@ export interface EditorApi {
 const EditorContext = createContext<EditorApi | null>(null);
 
 export function EditorProvider({ initial, children }: { initial: PageConfig; children: ReactNode }) {
+  const lang = useLocale();
   const [state, dispatch] = useReducer(reducer, undefined, () => ({
     past: [],
     present: initial,
@@ -85,7 +90,7 @@ export function EditorProvider({ initial, children }: { initial: PageConfig; chi
 
   const api = useMemo<EditorApi>(
     () => ({
-      config: state.present,
+      config: localizeSamples(state.present),
       canUndo: state.past.length > 0,
       canRedo: state.future.length > 0,
       update,
@@ -109,7 +114,7 @@ export function EditorProvider({ initial, children }: { initial: PageConfig; chi
       undo: () => dispatch({ type: "undo" }),
       redo: () => dispatch({ type: "redo" }),
     }),
-    [state.present, state.past.length, state.future.length, update],
+    [state.present, state.past.length, state.future.length, update, lang],
   );
 
   return <EditorContext.Provider value={api}>{children}</EditorContext.Provider>;

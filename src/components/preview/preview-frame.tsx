@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import type { PageConfig } from "@/lib/types";
+import { useLocale } from "@/use-locale";
+import { localizeSamples } from "@/lib/sample-copy";
 import { renderSite } from "@/lib/render";
 import { useElementSize } from "@/hooks/use-client";
 import { cn } from "@/lib/utils";
@@ -77,10 +79,11 @@ export function PreviewFrame({
   className?: string;
   title?: string;
 }) {
+  const lang = useLocale();
   const [ref, size] = useElementSize<HTMLDivElement>();
   const html = useMemo(
-    () => renderSite(config, { target: "inline", preview: { simulateFrom, notices } }).html,
-    [config, simulateFrom, notices],
+    () => renderSite(localizeSamples(config), { target: "inline", preview: { simulateFrom, notices } }).html,
+    [config, simulateFrom, notices, lang],
   );
 
   const spec = DEVICES[device];
@@ -123,8 +126,9 @@ export function PreviewFrame({
 
 /** Small, non-interactive thumbnail used by template galleries. */
 export function TemplateThumb({ config, className }: { config: PageConfig; className?: string }) {
+  const lang = useLocale();
   const [ref, size] = useElementSize<HTMLDivElement>();
-  const html = useMemo(() => renderSite(config, { target: "inline", preview: { notices: false } }).html, [config]);
+  const html = useMemo(() => renderSite(localizeSamples(config), { target: "inline", preview: { notices: false } }).html, [config, lang]);
   const W = 1280;
   const scale = size.width > 0 ? size.width / W : 0;
   return (

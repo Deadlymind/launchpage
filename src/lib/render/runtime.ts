@@ -1,8 +1,16 @@
+import { t } from "@/i18n";
+
+// Serialize only trusted dictionary strings and keep the inline script boundary intact.
+function literal(key: string) {
+  return JSON.stringify(t(key)).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+}
+
 /**
  * Vanilla JS shipped with every exported page. No dependencies, ES5-compatible,
  * so countdowns and signup forms keep working wherever the page is deployed.
  */
-export const RUNTIME_JS = `/* LaunchPage runtime — countdown, signup form, footer year. */
+export function runtimeJs() {
+  return `/* LaunchPage runtime — countdown, signup form, footer year. */
 (function () {
   "use strict";
   var sim = window.__LP_SIM__ || null;
@@ -48,7 +56,7 @@ export const RUNTIME_JS = `/* LaunchPage runtime — countdown, signup form, foo
       if (mode === "redirect" && redirect) {
         if (isPreview) {
           var note = el.querySelector(".lp-cd-expired");
-          if (note) { note.textContent = "Preview: visitors would now be redirected to " + redirect; note.hidden = false; }
+          if (note) { note.textContent = ${literal("Preview: visitors would now be redirected to")} + " " + redirect; note.hidden = false; }
           return;
         }
         window.location.href = redirect;
@@ -91,8 +99,8 @@ export const RUNTIME_JS = `/* LaunchPage runtime — countdown, signup form, foo
     var btn = form.querySelector("button[type=submit]");
     var native = form.getAttribute("data-mode") === "native";
     var encoding = form.getAttribute("data-encoding") || "form";
-    var successText = form.getAttribute("data-success") || "Thanks!";
-    var errorText = form.getAttribute("data-error") || "Something went wrong. Please try again.";
+    var successText = form.getAttribute("data-success") || ${literal("Thanks!")};
+    var errorText = form.getAttribute("data-error") || ${literal("Something went wrong. Please try again.")};
 
     function show(text, kind) {
       if (!msg) return;
@@ -105,14 +113,14 @@ export const RUNTIME_JS = `/* LaunchPage runtime — countdown, signup form, foo
       var email = form.querySelector("input[type=email]");
       if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.value.trim())) {
         e.preventDefault();
-        show("Please enter a valid email address.", "error");
+        show(${literal("Please enter a valid email address.")}, "error");
         email.focus();
         return;
       }
       if (hp && hp.value) { e.preventDefault(); return; }
       if (isPreview && native) {
         e.preventDefault();
-        show("Preview: the browser would now post this form to " + form.action, "pending");
+        show(${literal("Preview: the browser would now post this form to")} + " " + form.action, "pending");
         return;
       }
       if (native || !window.fetch) return; /* classic form post */
@@ -133,7 +141,7 @@ export const RUNTIME_JS = `/* LaunchPage runtime — countdown, signup form, foo
 
       if (btn) btn.disabled = true;
       form.classList.add("is-loading");
-      show("Sending…", "pending");
+      show(${literal("Sending…")}, "pending");
 
       fetch(form.action, options)
         .then(function (res) {
@@ -152,7 +160,7 @@ export const RUNTIME_JS = `/* LaunchPage runtime — countdown, signup form, foo
           );
         })
         .catch(function () {
-          show(errorText + (isPreview ? " (The endpoint could not be reached from the preview — check the URL and that it allows cross-origin requests.)" : ""), "error");
+          show(errorText + (isPreview ? " " + ${literal("(The endpoint could not be reached from the preview — check the URL and that it allows cross-origin requests.)")} : ""), "error");
         })
         .then(function () {
           if (btn) btn.disabled = false;
@@ -164,6 +172,7 @@ export const RUNTIME_JS = `/* LaunchPage runtime — countdown, signup form, foo
   each(document.querySelectorAll("form[data-lp-form]"), initForm);
 })();
 `;
+}
 
 /** Extra script injected only into the builder preview. */
 export const PREVIEW_JS = `(function () {
