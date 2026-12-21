@@ -27,9 +27,9 @@ export function SettingsPanel({ onExportJson, onImportJson }: { onExportJson: ()
       <Section value="seo" title="SEO & sharing" icon={<SearchIcon />}>
         <div className="rounded-lg border bg-card p-3">
           <p className="text-[11px] text-muted-foreground">Search result preview</p>
-          <p className="mt-1 truncate text-xs text-emerald-700 dark:text-emerald-400">{host}</p>
-          <p className="truncate text-[15px] leading-snug text-blue-700 dark:text-blue-400">{title}</p>
-          <p className="line-clamp-2 text-xs text-muted-foreground">{description || "Add a meta description to control this snippet."}</p>
+          <p translate="no" className="mt-1 truncate text-xs text-emerald-700 dark:text-emerald-400">{host}</p>
+          <p translate="no" className="truncate text-[15px] leading-snug text-blue-700 dark:text-blue-400">{title}</p>
+          <p className="line-clamp-2 text-xs text-muted-foreground">{description ? <bdi translate="no">{description}</bdi> : "Add a meta description to control this snippet."}</p>
         </div>
         <TextField label="SEO title" value={seo.title} maxHint={60} onChange={(v) => set("seo", { title: v })} />
         <TextAreaField label="Meta description" rows={3} value={seo.description} maxHint={160} onChange={(v) => set("seo", { description: v })} hint="Falls back to the page description when empty." />

@@ -1,3 +1,4 @@
+import { LanguageRuntime } from "./language";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -65,6 +66,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <TooltipProvider>{children}</TooltipProvider>
           <Toaster position="bottom-right" richColors closeButton />
         </ThemeProvider>
+        <LanguageRuntime />
       </body>
     </html>
   );

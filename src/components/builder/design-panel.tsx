@@ -89,7 +89,7 @@ export function DesignPanel({ onBrowseTemplates }: { onBrowseTemplates: () => vo
       {d.customFonts.length > 0 && (
         <optgroup label="Uploaded">
           {d.customFonts.map((f) => (
-            <option key={f.id} value={`${CUSTOM_FONT_PREFIX}${f.id}`}>
+            <option translate="no" key={f.id} value={`${CUSTOM_FONT_PREFIX}${f.id}`}>
               {f.family}
             </option>
           ))}
@@ -329,8 +329,8 @@ export function DesignPanel({ onBrowseTemplates }: { onBrowseTemplates: () => vo
           <div className="grid gap-1.5">
             {d.customFonts.map((f) => (
               <div key={f.id} className="flex items-center gap-2 rounded-lg border px-2.5 py-1.5">
-                <span className="min-w-0 flex-1 truncate text-xs font-medium">{f.family}</span>
-                <span className="truncate text-[10px] text-muted-foreground">{f.name}</span>
+                <span translate="no" className="min-w-0 flex-1 truncate text-xs font-medium">{f.family}</span>
+                <span translate="no" className="truncate text-[10px] text-muted-foreground">{f.name}</span>
                 <Button
                   variant="ghost"
                   size="icon-xs"

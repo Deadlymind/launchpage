@@ -1,3 +1,4 @@
+import { LanguageMenu } from "../../app/language";
 import Link from "next/link";
 import { RocketIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -6,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 export function Logo({ className }: { className?: string }) {
   return (
-    <Link href="/" className={cn("flex items-center gap-2 font-semibold tracking-tight", className)} aria-label="LaunchPage home">
+    <Link translate="no" href="/" className={cn("flex items-center gap-2 font-semibold tracking-tight", className)} aria-label="LaunchPage home">
       <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
         <RocketIcon className="size-4" />
       </span>
@@ -37,6 +38,7 @@ export function SiteHeader() {
           </Link>
         </nav>
         <div className="ml-auto flex items-center gap-2">
+          <LanguageMenu />
           <ThemeToggle />
           <Link href="/builder" className={buttonVariants({ size: "lg", className: "px-4 max-[359px]:px-3" })}>
             Open editor

@@ -1,5 +1,6 @@
 "use client";
 
+import { LanguageMenu } from "../../app/language";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -441,6 +442,7 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
             </TooltipTrigger>
             <TooltipContent>Open exported page in a new tab</TooltipContent>
           </Tooltip>
+          <LanguageMenu />
           <ThemeToggle className="hidden size-7 sm:inline-flex" />
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button size="sm" className="ml-1 gap-1.5" />}>

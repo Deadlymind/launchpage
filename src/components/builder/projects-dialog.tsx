@@ -82,7 +82,7 @@ export function ProjectsDialog({
                     </form>
                   ) : (
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium">
-                      <span className="max-w-full min-w-0 truncate">{p.name}</span>
+                      <span translate="no" className="max-w-full min-w-0 truncate">{p.name}</span>
                       {isCurrent && <Badge className="h-4 shrink-0 px-1.5 text-[10px]">Open</Badge>}
                     </p>
                   )}

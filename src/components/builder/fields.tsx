@@ -400,7 +400,7 @@ export function ImageField({
         <div className="min-w-0 flex-1">
           {asset ? (
             <>
-              <p className="truncate text-xs font-medium">{asset.name}</p>
+              <p translate="no" className="truncate text-xs font-medium">{asset.name}</p>
               <p className="text-[11px] text-muted-foreground">{formatBytes(asset.dataUrl)}</p>
             </>
           ) : (
