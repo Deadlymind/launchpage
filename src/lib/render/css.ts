@@ -298,6 +298,7 @@ ${animationCss[d.animation] ?? ""}
 .lp-headline,.lp-desc,.lp-footer,.lp-notice,.lp-brand,.lp-form-note{overflow-wrap:anywhere}
 [dir=rtl] .lp-contact a{direction:ltr;unicode-bidi:isolate}
 [dir=rtl] .lp-btn svg{transform:scaleX(-1)}
+html:is(:lang(ar),:lang(ur)) :is(.lp-headline,.lp-brand,.lp-cd-label,.lp-cd-cap,.lp-desc,.lp-eyebrow,.lp-btn,.lp-form-note,.lp-footer){font-family:"Noto Sans Arabic",Tahoma,Arial,sans-serif;letter-spacing:normal}
 :is(:lang(ar),:lang(ur),:lang(hi),:lang(bn)) :is(.lp-headline,.lp-cd-cap,.lp-btn,.lp-eyebrow,.lp-cd-label){line-height:1.45;letter-spacing:normal}
 @media(max-width:560px){.lp-cd-cap{letter-spacing:normal;text-transform:none}}
 .lp-form.is-loading .lp-btn{opacity:.7;cursor:progress}
