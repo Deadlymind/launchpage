@@ -33,6 +33,25 @@ export function TemplateGallery({ limit }: { limit?: number }) {
   );
 }
 
+// Keep word order, spacing and final punctuation in the complete translated heading.
+export function HomeHeadline() {
+  useLocale();
+  const headline = t("Coming soon pages that look launch-ready.");
+  const accent = t("launch-ready");
+  const start = headline.lastIndexOf(accent);
+  return (
+    <span translate="no">
+      {start < 0 ? headline : (
+        <>
+          {headline.slice(0, start)}
+          <span className="bg-gradient-to-r from-primary via-fuchsia-500 to-amber-500 bg-clip-text text-transparent">{accent}</span>
+          {headline.slice(start + accent.length)}
+        </>
+      )}
+    </span>
+  );
+}
+
 export function ExampleFiles() {
   useLocale();
   return (

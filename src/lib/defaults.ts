@@ -20,9 +20,9 @@ export interface PageTypeInfo {
 export const PAGE_TYPES: PageTypeInfo[] = [
   { id: "coming-soon", label: "Coming soon", short: "Coming soon", description: "Tease a new website with a countdown and signup." },
   { id: "maintenance", label: "Under maintenance", short: "Maintenance", description: "Tell visitors you'll be back, with ETA and progress." },
-  { id: "product-launch", label: "Product launch", short: "Launch", description: "Build hype for a launch date with highlights and CTA." },
+  { id: "product-launch", label: "Product launch", short: "Launch", description: "Share key features and give visitors a clear next step before launch." },
   { id: "under-construction", label: "Website under construction", short: "Construction", description: "A friendly placeholder while the site is being built." },
-  { id: "service-unavailable", label: "Temporary service unavailable", short: "Unavailable", description: "An honest outage page with status and retry." },
+  { id: "service-unavailable", label: "Service outage", short: "Unavailable", description: "Show visitors the service status and a button to try again." },
   { id: "domain-sale", label: "Domain for sale", short: "Domain sale", description: "Showcase a domain with price and offer button." },
   { id: "waitlist", label: "Product waitlist", short: "Waitlist", description: "Collect early-access signups via your form endpoint." },
 ];

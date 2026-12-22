@@ -296,7 +296,9 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
   const formWarning = () => {
     const f = config.form;
     if (f.enabled && !(f.endpoint.trim() && isValidEndpoint(f.endpoint.trim())) && !mailtoOk) {
-      toast.warning("Signup form not included", { description: "No form endpoint is configured, so the exported page shows no form." });
+      toast.warning("Signup form not included", {
+        description: f.endpoint.trim() ? "The form endpoint must be a full http(s) URL. Until it is fixed the exported page will not show the form." : "No form endpoint is configured, so the exported page shows no form.",
+      });
     }
   };
 
@@ -375,6 +377,7 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
             value={name}
             onChange={(e) => setName(e.target.value)}
             aria-label="Project name"
+            dir="auto"
             className="w-28 min-w-0 truncate rounded-md bg-transparent px-1.5 py-1 text-sm font-medium outline-none hover:bg-muted focus:bg-muted focus:ring-2 focus:ring-ring/40 sm:w-44"
           />
           <span className="hidden items-center gap-1 text-[11px] text-muted-foreground md:flex" aria-live="polite">
@@ -385,7 +388,7 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
             ) : (
               <XIcon className="size-3 text-destructive" />
             )}
-            {saveState === "error" ? "Not saved" : "Saved"}
+            {saveState === "error" ? "Not saved" : saveState === "saving" ? "Saving…" : "Saved"}
           </span>
           <Tooltip>
             <TooltipTrigger
@@ -512,14 +515,14 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
         >
           <Tabs value={tab} onValueChange={(v) => setTab(String(v))} className="flex min-h-0 flex-1 flex-col gap-0">
             <div className="border-b p-2">
-              <TabsList className="grid h-9 w-full grid-cols-3">
-                <TabsTrigger value="content" className="gap-1.5 text-xs">
+              <TabsList className="grid h-auto min-h-9 w-full grid-cols-3">
+                <TabsTrigger value="content" className="min-h-8 gap-1 whitespace-normal text-xs [overflow-wrap:anywhere]">
                   <PencilLineIcon className="size-3.5" /> Content
                 </TabsTrigger>
-                <TabsTrigger value="design" className="gap-1.5 text-xs">
+                <TabsTrigger value="design" className="min-h-8 gap-1 whitespace-normal text-xs [overflow-wrap:anywhere]">
                   <PaletteIcon className="size-3.5" /> Design
                 </TabsTrigger>
-                <TabsTrigger value="settings" className="gap-1.5 text-xs">
+                <TabsTrigger value="settings" className="min-h-8 gap-1 whitespace-normal text-xs [overflow-wrap:anywhere]">
                   <Settings2Icon className="size-3.5" /> SEO & site
                 </TabsTrigger>
               </TabsList>
@@ -565,7 +568,9 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
               {formHidden && (
                 <>
                   <span className="h-3 w-px bg-border" />
-                  <span className="text-amber-600 dark:text-amber-400">Form hidden: no endpoint</span>
+                  <span className="text-amber-600 dark:text-amber-400">
+                    {config.form.endpoint.trim() ? "Signup form hidden — invalid endpoint" : "Form hidden: no endpoint"}
+                  </span>
                 </>
               )}
             </div>
@@ -732,10 +737,10 @@ function FullscreenPreview({
 }) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-neutral-950" role="dialog" aria-modal="true" aria-label="Full-screen preview">
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-white/10 px-3 text-white">
+      <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b border-white/10 px-3 text-white">
         <EyeIcon className="size-4 text-white/60" />
-        <span className="text-sm font-medium">Preview</span>
-        <span className="hidden text-xs text-white/50 sm:inline">— exactly what visitors will see</span>
+        <span className="min-w-0 truncate text-sm font-medium">Preview</span>
+        <span className="hidden min-w-0 truncate text-xs text-white/50 lg:inline">— exactly what visitors will see</span>
         <div className="mx-auto flex items-center gap-0.5 rounded-lg bg-white/10 p-0.5">
           {(Object.keys(DEVICES) as Device[]).map((d) => {
             const Icon = d === "desktop" ? MonitorIcon : d === "tablet" ? TabletIcon : SmartphoneIcon;
@@ -775,7 +780,9 @@ function FullscreenPreview({
         </Button>
       </div>
       {formHidden && (
-        <p className="bg-amber-500/15 px-3 py-1 text-center text-xs text-amber-200">The signup form is hidden because no form endpoint is configured.</p>
+        <p className="bg-amber-500/15 px-3 py-1 text-center text-xs text-amber-200">
+            {config.form.endpoint.trim() ? "Signup form hidden — invalid endpoint" : "The signup form is hidden because no form endpoint is configured."}
+          </p>
       )}
       <PreviewFrame config={config} device={device} simulateFrom={simulateFrom} nonce={nonce} notices={false} padding={device === "desktop" ? 0 : 24} className="flex-1" />
     </div>

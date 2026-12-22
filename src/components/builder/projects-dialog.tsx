@@ -16,6 +16,10 @@ function ago(ts: number, now: number, lang: string) {
   if (!now) return "";
   const s = Math.max(0, Math.round((now - ts) / 1000));
   if (s < 60) return "just now";
+  if (lang !== "en" && s < 86400) {
+    const unit = s < 3600 ? "minute" : "hour";
+    return new Intl.RelativeTimeFormat(lang, { style: "short" }).format(-Math.floor(s / (unit === "minute" ? 60 : 3600)), unit);
+  }
   if (s < 3600) return `${Math.floor(s / 60)} min ago`;
   if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
   return new Date(ts).toLocaleDateString(lang);
@@ -81,11 +85,11 @@ export function ProjectsDialog({
                         setEditing(null);
                       }}
                     >
-                      <Input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => setEditing(null)} className="h-7 text-sm" />
+                      <Input autoFocus dir="auto" value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => setEditing(null)} className="h-7 text-sm" />
                     </form>
                   ) : (
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium">
-                      <span translate="no" className="max-w-full min-w-0 truncate">{p.name}</span>
+                      <bdi translate="no" className="max-w-full min-w-0 truncate">{p.name}</bdi>
                       {isCurrent && <Badge className="h-4 shrink-0 px-1.5 text-[10px]">Open</Badge>}
                     </p>
                   )}
@@ -141,7 +145,7 @@ export function ProjectsDialog({
           })}
         </div>
         <div className="grid gap-1">
-          <div className="flex justify-between text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap justify-between gap-x-2 text-[11px] text-muted-foreground">
             <span>Browser storage used</span>
             <span className="tabular-nums">{usageMb.toLocaleString(lang, { maximumFractionDigits: 2, minimumFractionDigits: 2 })} MB of ~5 MB</span>
           </div>

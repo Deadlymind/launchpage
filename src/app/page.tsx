@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { SiteFooter, SiteHeader } from "@/components/site/site-header";
-import { ExampleFiles, HeroPreview, TemplateGallery } from "@/components/site/template-gallery";
+import { ExampleFiles, HeroPreview, HomeHeadline, TemplateGallery } from "@/components/site/template-gallery";
 import { PageTypeIcon } from "@/components/builder/page-type-icon";
 import { PAGE_TYPES } from "@/lib/defaults";
 import { TEMPLATES } from "@/lib/templates";
@@ -25,9 +25,9 @@ import { SITE } from "@/lib/site";
 const FEATURES = [
   { icon: MonitorSmartphoneIcon, title: "Live, responsive preview", text: "See every change instantly on desktop, tablet and mobile — or go full screen." },
   { icon: CalendarClockIcon, title: "Countdowns with time zones", text: "Pick a launch time in any time zone. Exported timers keep ticking on any host." },
-  { icon: MailCheckIcon, title: "Honest signup forms", text: "Connect Formspree, Getform, Basin or your own API. No endpoint, no fake “thanks”." },
+  { icon: MailCheckIcon, title: "Signup forms you can trust", text: "Connect Formspree, Getform, Basin or your own API. The form appears once you add a valid URL." },
   { icon: SparklesIcon, title: "Animated backgrounds", text: "Aurora, retro grid, starfield, waves and more — pure CSS, reduced-motion aware." },
-  { icon: TypeIcon, title: "Fonts & brand colors", text: "27 curated Google Fonts, upload your own font files, accent and surface colors." },
+  { icon: TypeIcon, title: "Fonts & brand colors", text: "Choose from 24 Google Fonts or upload your own. Match the colors to your brand." },
   { icon: ImageIcon, title: "Your assets, bundled", text: "Logo, background image, favicon and fonts are packed into the ZIP automatically." },
   { icon: SearchCheckIcon, title: "SEO built in", text: "Title, description, canonical URL, Open Graph, noindex for maintenance windows." },
   { icon: FolderOpenIcon, title: "Projects saved locally", text: "Autosave to your browser, multiple projects, undo/redo, JSON import & export." },
@@ -37,15 +37,15 @@ const FEATURES = [
 const FAQ = [
   {
     q: "Is LaunchPage really free?",
-    a: "Yes. There is no account, no paid plan and no server: the editor runs entirely in your browser and your projects are stored in local storage.",
+    a: "Yes. You can use the editor without an account or a paid plan. It runs in your browser and stores projects there without uploading them to a server.",
   },
   {
     q: "Do exported pages need LaunchPage to work?",
-    a: "No. Exports are plain HTML, CSS and a tiny vanilla JavaScript file. Upload them to Netlify, Vercel, GitHub Pages, Cloudflare Pages, S3 or any shared hosting and they keep working forever.",
+    a: "No. Your page uses standard HTML, CSS and JavaScript. You can host it on Netlify, Vercel, GitHub Pages, Cloudflare Pages, S3 or a shared web server.",
   },
   {
     q: "How do waitlist and email signup forms work?",
-    a: "You paste the endpoint URL of a form service (Formspree, Getform, Basin, Web3Forms…) or your own API. Visitors' browsers submit directly to it. If no endpoint is configured, the exported page simply doesn't show a form — LaunchPage never pretends to collect emails.",
+    a: "Enter the submission URL from Formspree, Getform, Basin, Web3Forms or your own API. Visitors send their details directly to that address. Without a valid URL, the page hides the form or shows an email button, depending on your settings.",
   },
   {
     q: "Will the countdown be correct for visitors in other time zones?",
@@ -53,7 +53,7 @@ const FAQ = [
   },
   {
     q: "Should my maintenance page return a 503 status?",
-    a: "Ideally, yes — it tells search engines the downtime is temporary. Each ZIP includes a README with ready-to-use Nginx and Apache snippets, and you can enable noindex with one switch.",
+    a: "Yes. A 503 tells search engines the interruption is temporary. ZIP exports for maintenance and outage pages include Nginx and Apache examples in the README.",
   },
   {
     q: "Can I keep editing after exporting?",
@@ -89,21 +89,21 @@ export default function Home() {
           <div className="mx-auto grid max-w-6xl items-center gap-14 px-4 pt-16 pb-20 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-24">
             <div>
               <p className="inline-flex items-center gap-2 rounded-full border bg-background/70 px-3 py-1 text-xs font-medium text-muted-foreground">
-                <span className="size-1.5 rounded-full bg-emerald-500" /> Free · No signup · No backend
+                <span className="size-1.5 rounded-full bg-emerald-500" /> Free · No signup · Runs in your browser
               </p>
               <h1 className="mt-5 text-4xl font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-                Coming soon pages that look <span className="bg-gradient-to-r from-primary via-fuchsia-500 to-amber-500 bg-clip-text text-transparent">launch-ready</span>.
+                <HomeHeadline />
               </h1>
               <p className="mt-5 max-w-xl text-lg text-pretty text-muted-foreground">
                 Design coming soon, maintenance, product launch, waitlist and domain-for-sale pages visually. Add a countdown, connect your form,
                 then download a standalone site you can host anywhere.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/builder" className={buttonVariants({ size: "lg", className: "h-11 px-5 text-base" })}>
+                <Link href="/builder" className={buttonVariants({ size: "lg", className: "h-auto min-h-11 max-w-full whitespace-normal text-center px-5 py-2 text-base" })}>
                   Start building <ArrowRightIcon />
                 </Link>
-                <Link href="/templates" className={buttonVariants({ size: "lg", variant: "outline", className: "h-11 px-5 text-base" })}>
-                  Browse {TEMPLATES.length} templates
+                <Link href="/templates" className={buttonVariants({ size: "lg", variant: "outline", className: "h-auto min-h-11 max-w-full whitespace-normal text-center px-5 py-2 text-base" })}>
+                  {`Browse ${TEMPLATES.length} templates`}
                 </Link>
               </div>
               <ul className="mt-8 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
@@ -121,7 +121,7 @@ export default function Home() {
         {/* Page types */}
         <section className="border-y bg-muted/30">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-            <h2 className="text-3xl font-bold tracking-tight">One builder, every “not quite live” moment</h2>
+            <h2 className="text-3xl font-bold tracking-tight">One builder for every stage before launch</h2>
             <p className="mt-2 max-w-2xl text-muted-foreground">Seven page types with sensible defaults — switch any time, your design stays.</p>
             <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {PAGE_TYPES.map((p) => {
@@ -185,7 +185,7 @@ export default function Home() {
         {/* Export */}
         <section id="export" className="mx-auto grid max-w-6xl scroll-mt-20 items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Export a real website, not a lock-in</h2>
+            <h2 className="text-3xl font-bold tracking-tight">Export a site you can host anywhere</h2>
             <p className="mt-3 text-muted-foreground">
               Download a single self-contained HTML file, a ZIP with separate HTML, CSS, JavaScript and assets, or copy the code. Upload it
               anywhere — it doesn&apos;t phone home and doesn&apos;t need the builder.
@@ -193,7 +193,7 @@ export default function Home() {
             <ul className="mt-6 grid gap-3 text-sm">
               {[
                 [FileArchiveIcon, "ZIP with your logo, background, favicon and fonts bundled"],
-                [CodeXmlIcon, "Clean, readable HTML & CSS with a 3 KB vanilla JS runtime"],
+                [CodeXmlIcon, "Readable HTML and CSS with dependency-free JavaScript"],
                 [CalendarClockIcon, "Countdown stored as UTC — accurate after deployment"],
                 [MailCheckIcon, "Forms post straight to your endpoint, with real success/error states"],
               ].map(([Icon, text]) => {

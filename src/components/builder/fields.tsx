@@ -219,8 +219,8 @@ export function SelectField<T extends string>({
   return (
     <Field label={label} hint={hint}>
       <Select items={options} value={value} onValueChange={(v) => v !== null && onChange(v as T)}>
-        <SelectTrigger className="h-8 w-full text-sm" aria-label={label}>
-          <SelectValue />
+        <SelectTrigger className="min-h-8 w-full whitespace-normal py-1.5 text-sm data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none" aria-label={label}>
+          <SelectValue className="min-w-0 text-start [overflow-wrap:anywhere]" />
         </SelectTrigger>
         <SelectContent>
           {options.map((o) => (

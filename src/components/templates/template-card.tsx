@@ -46,7 +46,7 @@ export function TemplateCard({
           <p className="text-sm font-semibold">{template.name}</p>
           <p className="line-clamp-1 text-xs text-muted-foreground">{template.description}</p>
         </div>
-        <Badge variant="secondary" className="shrink-0 text-[10px]">
+        <Badge variant="secondary" className="h-auto max-w-[45%] shrink-0 whitespace-normal text-center text-[10px] [overflow-wrap:anywhere]">
           {type?.short}
         </Badge>
       </div>

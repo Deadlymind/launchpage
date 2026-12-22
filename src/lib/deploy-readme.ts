@@ -93,8 +93,8 @@ ${t("Upload the folder contents with {file} at the site root.", { file })}
 
 - **Netlify** — ${t("Drag the extracted folder here")} → https://app.netlify.com/drop
 - **Vercel** — \`npx vercel deploy --prod\` · ${t("Run in the folder and select “Other” without a build command.")}
-- **Cloudflare Pages** — Dashboard → Workers & Pages → Create → Pages → *Upload assets* → ${t("Drag the extracted folder here")}
-- **GitHub Pages** — ${t("Push the files to a repository.")} Settings → Pages → Deploy from branch (\`/root\`)
+- **Cloudflare Pages** — ${t("Create a Pages project in the dashboard and upload the extracted folder.")}
+- **GitHub Pages** — ${t("Push the files to a repository.")} ${t("Open Pages settings and publish from your branch’s root folder.")} (\`/\`)
 - **cPanel / FTP** — ${t("Upload")} → \`public_html/\`
 - **Amazon S3** — ${t("Upload to a static website bucket and set {file} as the index.", { file })}
 - **Nginx / Apache** — ${t("Upload the folder contents with {file} at the site root.", { file })}
@@ -103,13 +103,13 @@ ${t("Back up the existing index before replacing it, or point a subdomain to the
 
 ${isOutage ? `### ${t("Configure the server to return HTTP 503 during maintenance.")}
 
-${t("Should my maintenance page return a 503 status?")} ${t("Ideally, yes — it tells search engines the downtime is temporary. Each ZIP includes a README with ready-to-use Nginx and Apache snippets, and you can enable noindex with one switch.")}
+${t("Should my maintenance page return a 503 status?")} ${t("Yes. A 503 tells search engines the interruption is temporary. ZIP exports for maintenance and outage pages include Nginx and Apache examples in the README.")}
 
 ${servers}
 
 ` : ""}## ${t("Signup form")}
 
-${t("You paste the endpoint URL of a form service (Formspree, Getform, Basin, Web3Forms…) or your own API. Visitors' browsers submit directly to it. If no endpoint is configured, the exported page simply doesn't show a form — LaunchPage never pretends to collect emails.")}
+${t("Enter the submission URL from Formspree, Getform, Basin, Web3Forms or your own API. Visitors send their details directly to that address. Without a valid URL, the page hides the form or shows an email button, depending on your settings.")}
 
 - **${t("Inline (fetch)")}** — ${t("Submissions go straight from the visitor's browser to this endpoint. Success is shown only after it answers with a 2xx status.")}
 - **${t("Classic post")}** — ${t("Inline mode needs an endpoint that allows CORS. Use classic post for services that redirect to their own thank-you page.")}
@@ -127,14 +127,13 @@ ${t("You can also edit the HTML and CSS files directly.")} (${file}, \`assets/cs
   const formLine = !config.form.enabled
     ? "- Signup form: disabled."
     : endpoint && isValidEndpoint(endpoint)
-      ? `- Signup form: posts to ${code(endpoint)} (${config.form.submitMode === "ajax" ? "inline, via fetch" : "classic form post"}, ${config.form.encoding === "json" ? "JSON" : "URL-encoded"} body).`
+      ? `- Signup form: posts to ${code(endpoint)} (${config.form.submitMode === "ajax" ? "inline, via fetch" : "classic form post"}, ${config.form.submitMode === "ajax" && config.form.encoding === "json" ? "JSON" : "URL-encoded"} body).`
       : config.form.fallback === "mailto" && config.contact.email.trim()
         ? `- Signup form: no valid endpoint was configured, so the page shows an email button to ${code(config.contact.email.trim())} instead of the form.`
         : "- Signup form: **not shown** because no valid endpoint was configured. Add one in LaunchPage and export again.";
   return `# ${brand || "Your page"} — ${type} page
 
-Generated with **LaunchPage**. This folder is a complete static website: it does not need
-the builder, a server-side runtime, a database or a build step.
+Made with **LaunchPage**. This folder contains a complete static website. You can host it without the editor, a database, a build step or server-side code.
 
 ## What's inside
 
@@ -153,11 +152,11 @@ launchpage-project.json    Re-import this file in LaunchPage to keep editing
 
 ${iso ? `- Countdown target: **${formatTarget(config.countdown.target, config.countdown.timezone, config.seo.lang)}** (\`${iso}\` UTC). The target is stored as an absolute UTC time, so every visitor sees the same countdown whatever their time zone.\n- When it reaches zero: ${redirectTo && redirectTo !== "#" ? `redirect to ${code(redirectTo)}` : config.countdown.onExpire === "hide" ? "the countdown is hidden" : "the expiry message is shown"}.` : "- Countdown: disabled."}
 ${formLine}
-- Web fonts: ${usesGoogle ? "loaded from Google Fonts (uploaded custom fonts are bundled locally)." : "no external font requests (system fonts and uploaded fonts only)."}
+- Web fonts — ${usesGoogle ? "The page loads Google Fonts and bundles any uploaded fonts locally." : "The page uses only system fonts and uploaded fonts."}
 
 ## Preview locally
 
-Open \`index.html\` directly in a browser, or serve the folder:
+Open \`index.html\` directly in a browser or run either command in this folder.
 
 \`\`\`bash
 npx serve .
@@ -174,7 +173,7 @@ Upload **the contents of this folder** (so that \`index.html\` is at the web roo
 | **Netlify** | Drag the unzipped folder onto https://app.netlify.com/drop |
 | **Vercel** | \`npx vercel deploy --prod\` inside the folder (choose "Other" framework, no build command) |
 | **Cloudflare Pages** | Dashboard → Workers & Pages → Create → Pages → *Upload assets*, then drop the folder |
-| **GitHub Pages** | Push the files to a repository, then Settings → Pages → Deploy from branch (\`/root\`) |
+| **GitHub Pages** | Push the files to a repository. Open Pages settings and publish from your branch’s root folder (\`/\`). |
 | **Shared hosting / cPanel** | Upload via File Manager or FTP into \`public_html/\` (or your domain's document root) |
 | **Amazon S3** | Upload to a bucket with static website hosting enabled; set \`index.html\` as the index document |
 | **Nginx / Apache** | Copy the files into the site's document root |
@@ -187,14 +186,13 @@ Upload **the contents of this folder** (so that \`index.html\` is at the web roo
 ${isOutage ? `### Send a real 503 status (recommended for maintenance/outage pages)
 
 Search engines should see \`503 Service Unavailable\` during maintenance so your rankings are kept.
-Static hosts always return 200, so configure your server:
+If your host normally returns 200 for this page, configure the server to return 503 during the outage.
 
 ${servers}
 
 ` : ""}## Signup forms
 
-LaunchPage never fakes signups. The form only appears when an endpoint is configured and submits
-directly to it from the visitor's browser. Compatible services include Formspree, Getform, Basin,
+The form appears once you configure a valid submission URL. The visitor’s browser sends signups directly to that address. Compatible services include Formspree, Getform, Basin,
 FormSubmit, Web3Forms, Netlify Forms (classic post mode), Google Apps Script web apps, or your own API.
 
 - **Inline mode** uses \`fetch\` and shows the success message only after the endpoint answers with a 2xx status.

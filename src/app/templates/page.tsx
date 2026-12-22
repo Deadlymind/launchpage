@@ -17,8 +17,7 @@ export default function TemplatesPage() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-14 sm:px-6">
         <h1 className="text-4xl font-bold tracking-tight">Templates</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">
-          {TEMPLATES.length} polished starting points. Click one to open it in the editor — everything stays editable, and you can switch
-          designs later without losing your content.
+          {`${TEMPLATES.length} polished starting points. Click one to open it in the editor — everything stays editable, and you can switch designs later without losing your content.`}
         </p>
         <div className="mt-10">
           <TemplateGallery />

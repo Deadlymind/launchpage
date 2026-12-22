@@ -221,7 +221,7 @@ function countdownHtml(ctx: Ctx): string {
     `<div class="lp-cd-unit"><span class="lp-cd-num" data-unit="${key}">00</span><span class="lp-cd-cap">${esc(label)}</span></div>`;
   const units = [unit("days", u.days), unit("hours", u.hours), unit("minutes", u.minutes)];
   if (cd.showSeconds) units.push(unit("seconds", u.seconds));
-  const date = cd.showDate ? `<p class="lp-cd-date">${esc(formatTarget(cd.target, cd.timezone, ctx.config.seo.lang))}</p>` : "";
+  const date = cd.showDate ? `<p class="lp-cd-date">${esc(formatTarget(cd.target, cd.timezone, ctx.config.seo.lang || locale()))}</p>` : "";
   const style = ctx.config.design.countdownStyle;
   // With no usable redirect address the page shows the expiry message instead of freezing at 00.
   const redirect = cd.onExpire === "redirect" ? safeUrl(cd.redirectUrl) : "";
@@ -249,10 +249,10 @@ function formHtml(ctx: Ctx): string {
     );
   }
   const nameInput = f.includeName
-    ? `<label class="lp-sr" for="lp-name">${esc(t("Name"))}</label><input class="lp-input" id="lp-name" name="${esc(f.nameField || "name")}" type="text" placeholder="${esc(t("Your name"))}" autocomplete="name">`
+    ? `<label class="lp-sr" for="lp-name">${esc(t("Name"))}</label><input class="lp-input" id="lp-name" dir="auto" name="${esc(f.nameField || "name")}" type="text" placeholder="${esc(t("Your name"))}" autocomplete="name">`
     : "";
   return `<form class="lp-form" action="${esc(endpoint)}" method="POST" data-lp-form data-mode="${esc(f.submitMode)}" data-encoding="${esc(f.encoding)}" data-success="${esc(f.successMessage)}" data-error="${esc(f.errorMessage)}" novalidate>
-<div class="lp-form-row">${nameInput}<label class="lp-sr" for="lp-email">${esc(t("Email address"))}</label><input class="lp-input" id="lp-email" dir="ltr" name="${esc(f.emailField || "email")}" type="email" required placeholder="${esc(f.placeholder)}" autocomplete="email"><button class="lp-btn lp-btn-primary" type="submit">${esc(f.buttonLabel || t("Subscribe"))}</button></div>
+<div class="lp-form-row">${nameInput}<label class="lp-sr" for="lp-email">${esc(t("Email address"))}</label><input class="lp-input" id="lp-email" dir="auto" name="${esc(f.emailField || "email")}" type="email" required placeholder="${esc(f.placeholder)}" autocomplete="email"><button class="lp-btn lp-btn-primary" type="submit">${esc(f.buttonLabel || t("Subscribe"))}</button></div>
 <input class="lp-hp" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
 <p class="lp-form-msg" role="status" aria-live="polite"></p>${f.privacyNote.trim() ? `<p class="lp-form-note">${esc(f.privacyNote)}</p>` : ""}
 </form>`;

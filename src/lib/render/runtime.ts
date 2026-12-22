@@ -56,7 +56,7 @@ export function runtimeJs() {
       if (mode === "redirect" && redirect) {
         if (isPreview) {
           var note = el.querySelector(".lp-cd-expired");
-          if (note) { note.textContent = ${literal("Preview: visitors would now be redirected to")} + " " + redirect; note.hidden = false; }
+          if (note) { note.textContent = ${literal("On the published page, visitors would now be redirected to {url}.")}.replace("{url}", function () { return "\\u2066" + redirect + "\\u2069"; }); note.hidden = false; }
           return;
         }
         window.location.href = redirect;
@@ -120,7 +120,7 @@ export function runtimeJs() {
       if (hp && hp.value) { e.preventDefault(); return; }
       if (isPreview && native) {
         e.preventDefault();
-        show(${literal("Preview: the browser would now post this form to")} + " " + form.action, "pending");
+        show(${literal("On the published page, the browser would send this form to {url}.")}.replace("{url}", function () { return "\\u2066" + form.action + "\\u2069"; }), "pending");
         return;
       }
       if (native || !window.fetch) return; /* classic form post */

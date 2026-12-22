@@ -40,7 +40,7 @@ export function SiteHeader() {
         <div className="ms-auto flex items-center gap-1 sm:gap-2">
           <LanguageMenu />
           <ThemeToggle />
-          <Link href="/builder" className={buttonVariants({ size: "lg", className: "max-w-[32vw] whitespace-normal text-center px-2 sm:px-4" })}>
+          <Link href="/builder" className={buttonVariants({ size: "lg", className: "h-auto min-h-9 max-w-[32vw] whitespace-normal px-2 py-1 text-center [overflow-wrap:anywhere] sm:px-4" })}>
             Open editor
           </Link>
         </div>

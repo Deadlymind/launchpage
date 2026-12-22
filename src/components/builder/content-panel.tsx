@@ -100,7 +100,7 @@ export function ContentPanel() {
               )}
             >
               <PageTypeIcon type={p.id} className="size-4 shrink-0" />
-              <span className="leading-tight">{p.label}</span>
+              <span className="min-w-0 leading-snug [overflow-wrap:anywhere]">{p.label}</span>
             </button>
           ))}
         </div>
@@ -142,7 +142,7 @@ export function ContentPanel() {
       </Section>
 
       <Section value="text" title="Headline & description" icon={<AlignLeftIcon />}>
-        <TextField label="Eyebrow badge" value={c.eyebrow} onChange={(eyebrow) => set("content", { eyebrow })} placeholder="Coming soon" hint="Leave empty to hide." />
+        <TextField label="Label above headline" value={c.eyebrow} onChange={(eyebrow) => set("content", { eyebrow })} placeholder="Coming soon" hint="Leave empty to hide." />
         <TextAreaField label="Headline" rows={2} value={c.headline} onChange={(headline) => set("content", { headline })} />
         <TextAreaField label="Description" rows={4} value={c.description} onChange={(description) => set("content", { description })} />
       </Section>
@@ -207,16 +207,17 @@ export function ContentPanel() {
             </div>
             {Number.isFinite(targetEpoch) ? (
               <Callout tone={now && targetEpoch < now ? "warning" : "info"}>
-                Ends <strong>{formatTarget(cd.target, cd.timezone, locale())}</strong>
-                {now ? <span translate="no">{` (${relative(targetEpoch - now)})`}</span> : null}. Stored in the export as{" "}
-                <code className="font-mono">{new Date(targetEpoch).toISOString()}</code>, so it is identical for every visitor.
+                Ends <strong><bdi>{formatTarget(cd.target, cd.timezone, locale())}</bdi></strong>
+                {now ? <span translate="no">{` (${relative(targetEpoch - now)})`}</span> : null}
+                <span className="mt-1 block">All visitors see the countdown end at the same instant. The exported page stores this time in UTC.</span>
+                <code dir="ltr" className="font-mono">{new Date(targetEpoch).toISOString()}</code>
               </Callout>
             ) : (
               <Callout tone="warning">Enter a valid date and time.</Callout>
             )}
             <TextField label="Label above timer" value={cd.label} onChange={(label) => set("countdown", { label })} />
             <Field label="Unit labels">
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-2 gap-1.5">
                 {(["days", "hours", "minutes", "seconds"] as const).map((u) => (
                   <Input
                     key={u}
@@ -264,7 +265,7 @@ export function ContentPanel() {
             endpointOk ? (
               <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">Connected</Badge>
             ) : (
-              <Badge variant="outline" className="h-4 border-amber-500/50 px-1.5 text-[10px] text-amber-600">No endpoint</Badge>
+              <Badge variant="outline" className="h-auto min-h-4 max-w-32 whitespace-normal border-amber-500/50 px-1.5 text-[10px] text-amber-600">No endpoint</Badge>
             )
           ) : null
         }
@@ -286,12 +287,13 @@ export function ContentPanel() {
             />
             {endpointOk ? (
               <Callout tone="success">
-                <CheckCircle2Icon className="mr-1 inline size-3" />
+                <CheckCircle2Icon className="me-1 inline size-3" />
                 Submissions go straight from the visitor&apos;s browser to this endpoint. Success is shown only after it answers with a 2xx status.
               </Callout>
             ) : (
               <Callout tone="warning">
-                LaunchPage has no backend and never pretends to collect emails. <strong>Without an endpoint the form is not shown</strong> on the exported page. Create a free form at Formspree, Getform, Basin, Web3Forms, or point to your own API.
+                <strong className="block">The exported page hides the form until you add a valid submission URL.</strong>
+                Use a free form from Formspree, Getform, Basin or Web3Forms, or connect your own API.
               </Callout>
             )}
             {!endpointOk && (
@@ -425,7 +427,7 @@ export function ContentPanel() {
       <Section value="contact" title="Contact information" icon={<ContactIcon />}>
         <ToggleField label="Show contact details" checked={config.contact.show} onChange={(show) => set("contact", { show })} />
         <TextField label="Email" type="email" value={config.contact.email} onChange={(email) => set("contact", { email })} placeholder="hello@example.com" />
-        <TextField label="Phone" value={config.contact.phone} onChange={(phone) => set("contact", { phone })} placeholder="+1 555 010 2030" />
+        <TextField label="Phone" type="tel" value={config.contact.phone} onChange={(phone) => set("contact", { phone })} placeholder="+1 555 010 2030" />
         <TextField label="Address" value={config.contact.address} onChange={(address) => set("contact", { address })} placeholder="City, Country" />
       </Section>
 

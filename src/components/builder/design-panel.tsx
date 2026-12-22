@@ -273,7 +273,7 @@ export function DesignPanel({ onBrowseTemplates }: { onBrowseTemplates: () => vo
                     },
                   }))
                 }
-                className="group overflow-hidden rounded-lg border text-left transition-shadow hover:ring-2 hover:ring-primary/40"
+                className="group overflow-hidden rounded-lg border text-start transition-shadow hover:ring-2 hover:ring-primary/40"
               >
                 <div className="flex h-7" style={{ background: p.bg }}>
                   <span className="m-auto size-3 rounded-full" style={{ background: p.accent }} />

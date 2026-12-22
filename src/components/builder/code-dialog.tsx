@@ -14,7 +14,10 @@ export function CodeDialog({ open, onOpenChange, config }: { open: boolean; onOp
   const lang = useLocale();
   const html = useMemo(() => (open ? standaloneHtml(config) : ""), [open, config, lang]);
   const [copied, setCopied] = useState(false);
-  const kb = (new Blob([html]).size / 1024).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false });
+  const size = (new Blob([html]).size / 1024).toLocaleString(lang, {
+    style: "unit", unit: "kilobyte", minimumFractionDigits: 1, maximumFractionDigits: 1,
+  });
+  const [before, after] = t("Save this code as {file} and upload it to your host. The file includes CSS, JavaScript and images ({size}).", { size }).split("{file}");
   // Keep the code view responsive even with large inline images.
   const shown = html.replace(/data:([a-z0-9.+/-]+);base64,[A-Za-z0-9+/=]{200,}/gi, (_m, mime) => `data:${mime};base64,…(${t("embedded file")})…`);
 
@@ -24,7 +27,7 @@ export function CodeDialog({ open, onOpenChange, config }: { open: boolean; onOp
         <DialogHeader>
           <DialogTitle>Standalone HTML</DialogTitle>
           <DialogDescription>
-            One self-contained file ({kb} KB) with inline CSS, JavaScript and embedded images. Paste it into any host as <code>index.html</code>.
+            <span translate="no">{before}<code dir="ltr">index.html</code>{after}</span>
           </DialogDescription>
         </DialogHeader>
         <pre dir="ltr" className="scrollbar-thin min-h-0 flex-1 overflow-auto rounded-lg border bg-muted/50 p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-all">
