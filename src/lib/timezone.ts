@@ -83,6 +83,9 @@ export function zonedToEpoch(local: string, tz: string): number {
   if (!m) return NaN;
   const zone = isValidZone(tz) ? tz : "UTC";
   const guess = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], m[6] ? +m[6] : 0);
+  // 31 February or 25 o'clock would quietly become another moment.
+  const read = new Date(guess);
+  if (read.getUTCMonth() !== +m[2] - 1 || read.getUTCDate() !== +m[3] || read.getUTCHours() !== +m[4] || read.getUTCMinutes() !== +m[5]) return NaN;
   const off1 = zoneOffset(guess, zone);
   let result = guess - off1;
   const off2 = zoneOffset(result, zone);
@@ -112,6 +115,17 @@ export function formatTarget(local: string, tz: string, lang = "en"): string {
     }).format(new Date(epoch));
   } catch {
     return new Date(epoch).toUTCString();
+  }
+}
+
+/** Only the day, for a picture: "21 January 2027". */
+export function formatDate(local: string, tz: string, lang = "en"): string {
+  const epoch = zonedToEpoch(local, tz);
+  if (!Number.isFinite(epoch)) return "";
+  try {
+    return new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang || "en-GB", { timeZone: isValidZone(tz) ? tz : "UTC", day: "numeric", month: "long", year: "numeric" }).format(new Date(epoch));
+  } catch {
+    return new Date(epoch).toISOString().slice(0, 10);
   }
 }
 

@@ -1,259 +1,203 @@
-import { seedPage } from "./sample-copy";
-import type { PageConfig, PageType } from "./types";
+import { uid } from "./ids";
+import { type Doc, type Samples, textsOf } from "./samples";
 import { epochToZonedLocal, localTimeZone } from "./timezone";
-
-export function uid(prefix = "id"): string {
-  const rand =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID().slice(0, 8)
-      : Math.random().toString(36).slice(2, 10);
-  return `${prefix}_${rand}`;
-}
+import { PARTS, type PageConfig, type PageType } from "./types";
 
 export interface PageTypeInfo {
   id: PageType;
   label: string;
-  short: string;
   description: string;
 }
 
-export const PAGE_TYPES: PageTypeInfo[] = [
-  { id: "coming-soon", label: "Coming soon", short: "Coming soon", description: "Tease a new website with a countdown and signup." },
-  { id: "maintenance", label: "Under maintenance", short: "Maintenance", description: "Tell visitors you'll be back, with ETA and progress." },
-  { id: "product-launch", label: "Product launch", short: "Launch", description: "Share key features and give visitors a clear next step before launch." },
-  { id: "under-construction", label: "Website under construction", short: "Construction", description: "A friendly placeholder while the site is being built." },
-  { id: "service-unavailable", label: "Service outage", short: "Unavailable", description: "Show visitors the service status and a button to try again." },
-  { id: "domain-sale", label: "Domain for sale", short: "Domain sale", description: "Showcase a domain with price and offer button." },
-  { id: "waitlist", label: "Product waitlist", short: "Waitlist", description: "Collect early-access signups via your form endpoint." },
+export const PAGE_TYPES: readonly PageTypeInfo[] = [
+  { id: "coming-soon", label: "Coming soon", description: "Tease a new website with a countdown and signup." },
+  { id: "maintenance", label: "Under maintenance", description: "Tell visitors you'll be back, with ETA and progress." },
+  { id: "product-launch", label: "Product launch", description: "Share key features and give visitors a clear next step before launch." },
+  { id: "under-construction", label: "Website under construction", description: "A friendly placeholder while the site is being built." },
+  { id: "service-unavailable", label: "Service outage", description: "Show visitors the service status and a button to try again." },
+  { id: "domain-sale", label: "Domain for sale", description: "Showcase a domain with price and offer button." },
+  { id: "waitlist", label: "Product waitlist", description: "Collect early-access signups via your form endpoint." },
 ];
 
-/** Wall-clock target `hours` from now, in `tz`, rounded to the hour. */
-export function futureTarget(hours: number, tz: string): string {
-  const epoch = Date.now() + hours * 3600_000;
-  const rounded = Math.ceil(epoch / 3600_000) * 3600_000;
-  return epochToZonedLocal(rounded, tz);
+/** The full hour that is `hours` from now, as a wall clock in `zone` shows it. */
+export const futureTarget = (hours: number, zone: string, now = Date.now()): string => epochToZonedLocal(Math.ceil((now + hours * 3_600_000) / 3_600_000) * 3_600_000, zone);
+
+/** Sample texts and switches of one kind of page. `{name}` is the name of the page. */
+interface Preset {
+  texts: Readonly<Record<string, string>>;
+  content: Partial<PageConfig["content"]>;
+  countdown: { enabled: boolean; hours: number };
+  form: Partial<PageConfig["form"]> & { enabled: boolean };
+  highlights: readonly string[];
+  contact: boolean;
+  buttons: readonly Omit<PageConfig["buttons"][number], "id">[];
+  noindex: boolean;
 }
 
-type ContentPreset = {
-  content: Partial<PageConfig["content"]>;
-  countdown: Partial<PageConfig["countdown"]> & { hoursFromNow?: number };
-  form: Partial<PageConfig["form"]>;
-  contactShow: boolean;
-  buttons: Array<Omit<PageConfig["buttons"][number], "id">>;
-  noindex: boolean;
-  seoTitleSuffix: string;
-};
+const nothing = { showStatus: false, showProgress: false, showPrice: false, showHighlights: false } as const;
 
-const PRESETS: Record<PageType, ContentPreset> = {
+export const PRESETS: Record<PageType, Preset> = {
   "coming-soon": {
-    content: {
-      eyebrow: "Coming soon",
-      headline: "Something great is on its way",
-      description:
-        "We're putting the finishing touches on our new website. Leave your email and we'll let you know the moment we launch.",
-      showStatus: false,
-      showProgress: false,
-      showPrice: false,
-      showHighlights: false,
+    texts: {
+      "content.eyebrow": "Coming soon",
+      "content.headline": "{name} opens soon",
+      "content.description": "The paint is still wet. Leave your email and we will write once, on the day the doors open.",
+      "countdown.label": "Doors open in",
+      "countdown.expiredMessage": "We're live! Refresh the page to see what's new.",
+      "form.buttonLabel": "Notify me",
+      "form.placeholder": "you@example.com",
+      "form.successMessage": "Thanks! We'll email you when we launch.",
     },
-    countdown: { enabled: true, label: "Launching in", hoursFromNow: 24 * 30, expiredMessage: "We're live! Refresh the page to see what's new." },
-    form: { enabled: true, buttonLabel: "Notify me", placeholder: "you@example.com", includeName: false, successMessage: "Thanks! We'll email you when we launch." },
-    contactShow: false,
+    content: nothing,
+    countdown: { enabled: true, hours: 24 * 30 },
+    form: { enabled: true, includeName: false },
+    highlights: ["Fresh new design", "Faster everything", "Launch-day surprises"],
+    contact: false,
     buttons: [],
     noindex: false,
-    seoTitleSuffix: "Coming soon",
   },
   maintenance: {
-    content: {
-      eyebrow: "Scheduled maintenance",
-      headline: "We'll be back shortly",
-      description:
-        "We're performing scheduled maintenance to make things faster and more reliable. Thanks for your patience — we'll be back online soon.",
-      showStatus: true,
-      statusLevel: "progress",
-      statusMessage: "Maintenance in progress. Your data is safe and no action is needed.",
-      showProgress: true,
-      progress: 65,
-      progressLabel: "Upgrade progress",
-      showPrice: false,
-      showHighlights: false,
+    texts: {
+      "content.eyebrow": "Scheduled maintenance",
+      "content.headline": "{name} will be right back",
+      "content.description": "We are changing a few engine parts while the ship is in harbour. Nothing is lost, and there is nothing you need to do.",
+      "content.statusMessage": "Maintenance in progress. Your data is safe and no action is needed.",
+      "content.progressLabel": "Upgrade progress",
+      "countdown.label": "Estimated time remaining",
+      "countdown.expiredMessage": "We should be back any moment now. Try refreshing the page.",
     },
-    countdown: { enabled: true, label: "Estimated time remaining", hoursFromNow: 3, expiredMessage: "We should be back any moment now. Try refreshing the page." },
+    content: { ...nothing, showStatus: true, statusLevel: "progress", showProgress: true, progress: 65 },
+    countdown: { enabled: true, hours: 3 },
     form: { enabled: false },
-    contactShow: true,
+    highlights: ["Infrastructure upgrade", "Security improvements", "Performance tuning"],
+    contact: true,
     buttons: [],
     noindex: true,
-    seoTitleSuffix: "Under maintenance",
   },
   "product-launch": {
-    content: {
-      eyebrow: "Launching soon",
-      headline: "Meet the product you've been waiting for",
-      description:
-        "A faster, simpler way to get your work done. Be the first to know when doors open and get launch-day perks.",
-      showStatus: false,
-      showProgress: false,
-      showPrice: false,
-      showHighlights: true,
+    texts: {
+      "content.eyebrow": "Launching soon",
+      "content.headline": "Say hello to {name}",
+      "content.description": "It does one thing, and it is done before your coffee is. Be there when it leaves the house.",
+      "countdown.label": "Launch begins in",
+      "countdown.expiredMessage": "It's launch day! The product is now available.",
+      "form.buttonLabel": "Get early access",
+      "form.placeholder": "Your email address",
+      "form.successMessage": "You're on the list. Watch your inbox on launch day!",
     },
-    countdown: { enabled: true, label: "Launch begins in", hoursFromNow: 24 * 14, expiredMessage: "It's launch day! The product is now available." },
-    form: { enabled: true, buttonLabel: "Get early access", placeholder: "Your email address", includeName: false, successMessage: "You're on the list. Watch your inbox on launch day!" },
-    contactShow: false,
-    buttons: [{ label: "Watch the teaser", url: "#", style: "secondary", newTab: false }],
+    content: { ...nothing, showHighlights: true },
+    countdown: { enabled: true, hours: 24 * 14 },
+    form: { enabled: true, includeName: false },
+    highlights: ["Set up in under two minutes", "Works with the tools you already use", "Early supporters get 3 months free"],
+    contact: false,
+    buttons: [],
     noindex: false,
-    seoTitleSuffix: "Launching soon",
   },
   "under-construction": {
-    content: {
-      eyebrow: "Under construction",
-      headline: "Our new website is being built",
-      description:
-        "We're crafting a brand new experience. While we work behind the scenes, you can still reach us using the details below.",
-      showStatus: true,
-      statusLevel: "info",
-      statusMessage: "Need something now? Our team is available by email and phone.",
-      showProgress: true,
-      progress: 40,
-      progressLabel: "Build progress",
-      showPrice: false,
-      showHighlights: false,
+    texts: {
+      "content.eyebrow": "Under construction",
+      "content.headline": "{name} is being built",
+      "content.description": "The walls are up, the doors are still missing. Until the website opens you can reach us the old way.",
+      "content.statusMessage": "Need something now? Our team is available by email and phone.",
+      "content.progressLabel": "Build progress",
+      "countdown.label": "Opening in",
+      "countdown.expiredMessage": "We're open! Refresh to visit the new site.",
     },
-    countdown: { enabled: false, label: "Opening in", hoursFromNow: 24 * 21, expiredMessage: "We're open! Refresh to visit the new site." },
+    content: { ...nothing, showProgress: true, progress: 40, statusLevel: "info" },
+    countdown: { enabled: true, hours: 24 * 21 },
     form: { enabled: false },
-    contactShow: true,
+    highlights: ["New portfolio", "Online booking", "Customer portal"],
+    contact: true,
     buttons: [],
     noindex: false,
-    seoTitleSuffix: "Under construction",
   },
   "service-unavailable": {
-    content: {
-      eyebrow: "Error 503",
-      headline: "Service temporarily unavailable",
-      description:
-        "We're experiencing an unexpected issue and some services are unavailable. Our team has been notified and is working on a fix.",
-      showStatus: true,
-      statusLevel: "warning",
-      statusMessage: "Please try again in a few minutes. Thanks for your patience.",
-      showProgress: false,
-      showPrice: false,
-      showHighlights: false,
+    texts: {
+      "content.eyebrow": "Error 503",
+      "content.headline": "{name} is down for repairs",
+      "content.description": "Something broke, and we know what. The engineers are on it, and this page changes as soon as they are done.",
+      "content.statusMessage": "Please try again in a few minutes. Thanks for your patience.",
+      "countdown.label": "Next retry in",
+      "countdown.expiredMessage": "Please refresh the page to try again.",
     },
-    countdown: { enabled: false, label: "Next retry in", hoursFromNow: 1, expiredMessage: "Please refresh the page to try again." },
+    content: { ...nothing, showStatus: true, statusLevel: "warning" },
+    countdown: { enabled: false, hours: 1 },
     form: { enabled: false },
-    contactShow: true,
+    highlights: ["Incident detected", "Engineers investigating", "Updates posted here"],
+    contact: true,
     buttons: [{ label: "Try again", url: "./", style: "primary", newTab: false }],
     noindex: true,
-    seoTitleSuffix: "Temporarily unavailable",
   },
   "domain-sale": {
-    content: {
-      eyebrow: "Premium domain",
-      headline: "This domain is for sale",
-      description:
-        "Own a short, memorable domain that's ready for your next brand, product or project. Serious inquiries only.",
-      showStatus: false,
-      showProgress: false,
-      showPrice: true,
-      price: "$4,900",
-      priceNote: "Buy now or make an offer",
-      showHighlights: true,
+    texts: {
+      "content.eyebrow": "Premium domain",
+      "content.headline": "{name} is for sale",
+      "content.description": "Short, easy to say on the phone, and it comes without a past. Serious enquiries get an answer the same day.",
+      "content.price": "$4,900",
+      "content.priceNote": "Buy now or make an offer",
+      "countdown.label": "Offer ends in",
+      "countdown.expiredMessage": "This offer has ended.",
     },
-    countdown: { enabled: false, label: "Offer ends in", hoursFromNow: 24 * 7, expiredMessage: "This offer has ended." },
+    content: { ...nothing, showPrice: true, showHighlights: true },
+    countdown: { enabled: false, hours: 24 * 7 },
     form: { enabled: false },
-    contactShow: true,
-    buttons: [{ label: "Make an offer", url: "mailto:hello@example.com?subject=Domain%20inquiry", style: "primary", newTab: false }],
+    highlights: ["Secure transfer via escrow", "Short and brandable", "Registered for 10+ years"],
+    contact: true,
+    buttons: [{ label: "Make an offer", url: "Domain inquiry", style: "primary", newTab: false }],
     noindex: false,
-    seoTitleSuffix: "Domain for sale",
   },
   waitlist: {
-    content: {
-      eyebrow: "Early access",
-      headline: "Join the waitlist",
-      description:
-        "We're letting people in a few at a time. Reserve your spot and we'll send your invite as soon as it's ready.",
-      showStatus: false,
-      showProgress: false,
-      showPrice: false,
-      showHighlights: true,
+    texts: {
+      "content.eyebrow": "Early access",
+      "content.headline": "Get in line for {name}",
+      "content.description": "We let people in a few at a time, so that every one of them gets an answer. Leave your email to keep your place.",
+      "countdown.label": "Doors open in",
+      "countdown.expiredMessage": "Invites are going out now!",
+      "form.buttonLabel": "Join the waitlist",
+      "form.placeholder": "you@example.com",
+      "form.successMessage": "You're on the waitlist! We'll be in touch soon.",
     },
-    countdown: { enabled: false, label: "Doors open in", hoursFromNow: 24 * 10, expiredMessage: "Invites are going out now!" },
-    form: { enabled: true, buttonLabel: "Join the waitlist", placeholder: "you@company.com", includeName: true, successMessage: "You're on the waitlist! We'll be in touch soon." },
-    contactShow: false,
+    content: { ...nothing, showHighlights: true },
+    countdown: { enabled: false, hours: 24 * 10 },
+    form: { enabled: true, includeName: false },
+    highlights: ["Priority onboarding", "Founding-member pricing", "Direct line to the team"],
+    contact: false,
     buttons: [],
     noindex: false,
-    seoTitleSuffix: "Join the waitlist",
   },
 };
 
-const HIGHLIGHTS: Record<PageType, string[]> = {
-  "coming-soon": ["Fresh new design", "Faster everything", "Launch-day surprises"],
-  maintenance: ["Infrastructure upgrade", "Security improvements", "Performance tuning"],
-  "product-launch": ["Set up in under two minutes", "Works with the tools you already use", "Early supporters get 3 months free"],
-  "under-construction": ["New portfolio", "Online booking", "Customer portal"],
-  "service-unavailable": ["Incident detected", "Engineers investigating", "Updates posted here"],
-  "domain-sale": ["Secure transfer via escrow", "Short and brandable", "Registered for 10+ years"],
-  waitlist: ["Priority onboarding", "Founding-member pricing", "Direct line to the team"],
+/** Texts every new page starts with, whatever kind it is. */
+export const BASE_TEXTS: Samples = {
+  "content.progressLabel": "Progress",
+  "form.errorMessage": "Something went wrong. Please try again.",
+  "form.privacyNote": "No spam. Unsubscribe at any time.",
+  "form.buttonLabel": "Notify me",
+  "form.placeholder": "you@example.com",
+  "form.successMessage": "Thanks! You're on the list.",
+  "units.days": "Days",
+  "units.hours": "Hours",
+  "units.minutes": "Minutes",
+  "units.seconds": "Seconds",
+  "footer.text": "All rights reserved.",
+  "seo.lang": "en",
 };
 
-/** Applies a page type's sample content to a config (keeps brand, design, contacts). */
-export function applyPageType(config: PageConfig, type: PageType, replaceText = true): PageConfig {
-  const p = PRESETS[type];
-  const { hoursFromNow, ...countdown } = p.countdown;
-  const next: PageConfig = structuredClone(config);
-  next.pageType = type;
-  if (replaceText) {
-    next.content = {
-      ...next.content,
-      ...p.content,
-      highlights: HIGHLIGHTS[type].map((text) => ({ id: uid("hl"), text })),
-    };
-    next.countdown = {
-      ...next.countdown,
-      ...countdown,
-      target: futureTarget(hoursFromNow ?? 24 * 30, next.countdown.timezone),
-    };
-    next.form = { ...next.form, ...p.form };
-    next.contact = { ...next.contact, show: p.contactShow };
-    next.buttons = p.buttons.map((b) => ({ ...b, id: uid("btn") }));
-    next.seo = {
-      ...next.seo,
-      noindex: p.noindex,
-      title: `${next.brand.name || "My site"} — ${p.seoTitleSuffix}`,
-      description: p.content.description ?? next.seo.description,
-    };
-    return seedPage(config, next, p);
-  }
-  return next;
-}
-
 export function baseConfig(): PageConfig {
-  const tz = localTimeZone();
+  const zone = localTimeZone();
   return {
     version: 1,
     pageType: "coming-soon",
     templateId: "minimalist",
-    brand: { name: "Lumen", showName: true, logo: null, logoHeight: 36 },
-    content: {
-      eyebrow: "",
-      headline: "",
-      description: "",
-      showStatus: false,
-      statusMessage: "",
-      statusLevel: "info",
-      showProgress: false,
-      progress: 50,
-      progressLabel: "Progress",
-      showPrice: false,
-      price: "",
-      priceNote: "",
-      showHighlights: false,
-      highlights: [],
-    },
+    brand: { name: "", showName: true, logo: null, logoHeight: 36 },
+    content: { eyebrow: "", headline: "", description: "", ...nothing, statusMessage: "", statusLevel: "info", progress: 50, progressLabel: "Progress", price: "", priceNote: "", highlights: [] },
+    headlines: [],
+    headline: "a",
     countdown: {
       enabled: true,
-      target: futureTarget(24 * 30, tz),
-      timezone: tz,
-      label: "Launching in",
+      target: futureTarget(24 * 30, zone),
+      timezone: zone,
+      label: "",
       showDate: true,
       showSeconds: true,
       units: { days: "Days", hours: "Hours", minutes: "Minutes", seconds: "Seconds" },
@@ -276,37 +220,22 @@ export function baseConfig(): PageConfig {
       privacyNote: "No spam. Unsubscribe at any time.",
       fallback: "hide",
     },
-    contact: { show: false, email: "hello@example.com", phone: "", address: "" },
-    socials: [
-      { id: uid("so"), platform: "x", url: "https://x.com/" },
-      { id: uid("so"), platform: "instagram", url: "https://instagram.com/" },
-      { id: uid("so"), platform: "linkedin", url: "https://linkedin.com/" },
-    ],
+    contact: { show: false, email: "", phone: "", address: "" },
+    socials: [],
     socialPlacement: "content",
     buttons: [],
+    parts: [...PARTS],
+    blocks: [],
     design: {
       layout: "centered",
-      background: {
-        kind: "solid",
-        color: "#ffffff",
-        gradientFrom: "#6366f1",
-        gradientVia: "#a855f7",
-        useVia: false,
-        gradientTo: "#ec4899",
-        gradientAngle: 135,
-        gradientRadial: false,
-        image: null,
-        overlayColor: "#000000",
-        overlayOpacity: 40,
-        blur: 0,
-      },
+      background: { kind: "solid", color: "#ffffff", gradientFrom: "#6366f1", gradientVia: "#a855f7", useVia: false, gradientTo: "#ec4899", gradientAngle: 135, gradientRadial: false, image: null, overlayColor: "#000000", overlayOpacity: 40, blur: 0 },
       animation: "none",
       animColor1: "#6366f1",
       animColor2: "#ec4899",
       animOpacity: 50,
       animSpeed: 1,
       textColor: "#111111",
-      mutedColor: "#6b7280",
+      mutedColor: "#5b616e",
       accentColor: "#111111",
       accentTextColor: "#ffffff",
       surfaceColor: "#111111",
@@ -320,61 +249,54 @@ export function baseConfig(): PageConfig {
       headlineScale: "lg",
       headingUppercase: false,
       countdownStyle: "boxes",
+      labelStyle: "plain",
+      frame: "none",
+      progressStyle: "bar",
     },
-    footer: {
-      enabled: true,
-      text: "© {year} Lumen. All rights reserved.",
-      links: [{ id: uid("fl"), label: "Privacy", url: "#" }],
-      showCredit: false,
-    },
-    seo: {
-      title: "Lumen — Coming soon",
-      description: "",
-      lang: "en",
-      siteUrl: "",
-      favicon: null,
-      noindex: false,
-      themeColor: "#111111",
-      customHead: "",
-    },
+    footer: { enabled: true, text: "", links: [], showCredit: false },
+    seo: { title: "", description: "", lang: "en", siteUrl: "", favicon: null, sharePicture: null, noindex: false, themeColor: "#111111", customHead: "" },
   };
 }
 
-function isObj(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
+/** An address that only stands for one. */
+const example = "hello@example.com";
 
-function deepMerge<T>(base: T, patch: unknown): T {
-  if (!isObj(base) || !isObj(patch)) {
-    // A null in an imported file ("countdown": null) keeps the default instead of breaking the page.
-    if (patch === undefined || patch === null) return base;
-    if (base === null) return patch as T;
-    if (Array.isArray(base)) return (Array.isArray(patch) ? patch : base) as T;
-    return (typeof patch === typeof base ? patch : base) as T;
+/**
+ * Sets the page up as another kind: its parts and its sample texts.
+ * What somebody wrote stays, unless `everything` is asked for.
+ */
+export function applyPageType(doc: Doc, type: PageType, options: { everything?: boolean; now?: number; copy?: Samples } = {}): Doc {
+  const preset = PRESETS[type];
+  const { config, samples } = doc;
+  const everything = options.everything ?? false;
+  const written = textsOf(config);
+  const theirs = (place: string) => !everything && !samples[place] && !!written.get(place)?.trim();
+  const texts: Record<string, string> = { ...preset.texts, ...options.copy };
+  texts["seo.title"] = texts["content.headline"];
+  texts["seo.description"] = texts["content.description"];
+  for (const place of Object.keys(texts)) if (theirs(place)) delete texts[place];
+  const ownHighlights = config.content.highlights.some((one) => !samples[`highlight.${one.id}`]);
+  const ownButtons = config.buttons.some((one) => !samples[`button.${one.id}`]);
+  const highlights = !everything && ownHighlights ? config.content.highlights : preset.highlights.map((text) => ({ id: uid("hl"), text }));
+  const buttons = !everything && ownButtons ? config.buttons : preset.buttons.map((one) => ({ ...one, id: uid("btn") }));
+  const { hours, enabled } = preset.countdown;
+  const next: PageConfig = {
+    ...config,
+    pageType: type,
+    content: { ...config.content, ...preset.content, highlights },
+    countdown: { ...config.countdown, enabled, target: everything || !config.countdown.enabled || !enabled ? futureTarget(hours, config.countdown.timezone, options.now) : config.countdown.target },
+    form: { ...config.form, ...preset.form },
+    contact: { ...config.contact, show: preset.contact, email: preset.contact && !config.contact.email ? example : config.contact.email },
+    buttons,
+    headlines: everything ? [] : config.headlines,
+    seo: { ...config.seo, noindex: preset.noindex },
+  };
+  if (highlights !== config.content.highlights) for (const one of highlights) texts[`highlight.${one.id}`] = one.text;
+  if (buttons !== config.buttons) {
+    for (const one of buttons) {
+      texts[`button.${one.id}`] = one.label;
+      if (one.url === "Domain inquiry") texts[`url.${one.id}`] = one.url;
+    }
   }
-  const out: Record<string, unknown> = { ...base };
-  for (const key of Object.keys(base)) {
-    out[key] = deepMerge((base as Record<string, unknown>)[key], patch[key]);
-  }
-  return out as T;
-}
-
-/** Validates/repairs an untrusted config (e.g. from import or old localStorage). */
-export function normalizeConfig(input: unknown): PageConfig {
-  const base = baseConfig();
-  if (!isObj(input)) throw new Error("Not a LaunchPage project file.");
-  const merged = deepMerge(base, input);
-  const types = PAGE_TYPES.map((p) => p.id);
-  if (!types.includes(merged.pageType)) merged.pageType = "coming-soon";
-  const ensureIds = <T extends { id: string }>(arr: T[], prefix: string) =>
-    arr.filter(isObj).map((item) => ({ ...item, id: typeof item.id === "string" && item.id ? item.id : uid(prefix) }));
-  merged.socials = ensureIds(merged.socials, "so");
-  merged.buttons = ensureIds(merged.buttons, "btn");
-  merged.footer.links = ensureIds(merged.footer.links, "fl");
-  merged.content.highlights = ensureIds(merged.content.highlights, "hl");
-  merged.design.customFonts = merged.design.customFonts.filter(
-    (f) => isObj(f) && typeof f.dataUrl === "string" && typeof f.family === "string",
-  );
-  merged.content.progress = Math.max(0, Math.min(100, Number(merged.content.progress) || 0));
-  return merged;
+  return { config: next, samples: texts };
 }

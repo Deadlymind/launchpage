@@ -1,50 +1,48 @@
+// The script that goes with a page: plain JavaScript without any library, so
+// that the page keeps working wherever it is put. It holds only what the page needs.
 import { t } from "@/i18n";
 
-// Serialize only trusted dictionary strings and keep the inline script boundary intact.
-function literal(key: string) {
-  return JSON.stringify(t(key)).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+// Only texts of this app, and safe inside a script tag.
+const literal = (key: string) => JSON.stringify(t(key)).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+
+export interface RuntimeNeeds {
+  countdown: boolean;
+  form: boolean;
+  year: boolean;
+  /** In the app: the clock can be moved, and nothing leaves the page. */
+  preview: boolean;
 }
 
-/**
- * Vanilla JS shipped with every exported page. No dependencies, ES5-compatible,
- * so countdowns and signup forms keep working wherever the page is deployed.
- */
-export function runtimeJs() {
-  return `/* LaunchPage runtime — countdown, signup form, footer year. */
-(function () {
-  "use strict";
-  var sim = window.__LP_SIM__ || null;
-  var isPreview = !!window.__LP_PREVIEW__;
-  var t0 = Date.now();
-  function now() { return sim ? sim.start + (Date.now() - t0) : Date.now(); }
+const countdown = (preview: boolean) => `
   function pad(n) { return n < 10 ? "0" + n : String(n); }
-  function each(list, fn) { for (var i = 0; i < list.length; i++) fn(list[i]); }
-
-  each(document.querySelectorAll("[data-lp-year]"), function (el) {
-    el.textContent = String(new Date().getFullYear());
-  });
+  function now() { ${preview ? "var sim = window.__LP_SIM__; return sim ? sim.start + (Date.now() - sim.at) : Date.now();" : "return Date.now();"} }
 
   function initCountdown(el) {
+    clearInterval(el.__lp);
     var target = Date.parse(el.getAttribute("data-target"));
     if (isNaN(target)) return;
     var mode = el.getAttribute("data-expire") || "message";
     var redirect = el.getAttribute("data-redirect") || "";
+    var note = el.querySelector(".lp-cd-expired");
+    var grid = el.querySelector(".lp-cd-units");
+    var flips = / lp-cd-flip/.test(el.className);
     var units = {};
     each(el.querySelectorAll("[data-unit]"), function (n) { units[n.getAttribute("data-unit")] = n; });
-    var showSeconds = !!units.seconds;
-    var timer = null;
     var finished = false;
 
-    function set(node, value) { if (node && node.textContent !== value) node.textContent = value; }
+    function set(node, value) {
+      if (!node || node.textContent === value) return;
+      node.textContent = value;
+      if (flips) { node.classList.remove("is-new"); void node.offsetWidth; node.classList.add("is-new"); }
+    }
 
     function finish() {
       finished = true;
-      if (timer) clearInterval(timer);
-      el.classList.add("is-expired");
+      clearInterval(el.__lp);
       set(units.days, "00"); set(units.hours, "00"); set(units.minutes, "00"); set(units.seconds, "00");
       if (mode === "hide") {
         el.hidden = true;
-        // A side card that held only the countdown would stay on the page, empty.
+        /* A side panel that held only the countdown would stay behind, empty. */
         var box = el.parentNode;
         if (box && box.classList && box.classList.contains("lp-aside")) {
           var left = 0;
@@ -54,17 +52,15 @@ export function runtimeJs() {
         return;
       }
       if (mode === "redirect" && redirect) {
-        if (isPreview) {
-          var note = el.querySelector(".lp-cd-expired");
-          if (note) { note.textContent = ${literal("On the published page, visitors would now be redirected to {url}.")}.replace("{url}", function () { return "\\u2066" + redirect + "\\u2069"; }); note.hidden = false; }
-          return;
+        ${
+          preview
+            ? `if (note) { note.textContent = ${literal("On the published page, visitors would now be redirected to {url}.")}.replace("{url}", function () { return "\\u2066" + redirect + "\\u2069"; }); note.hidden = false; }
+        return;`
+            : `window.location.href = redirect;
+        return;`
         }
-        window.location.href = redirect;
-        return;
       }
-      var msg = el.querySelector(".lp-cd-expired");
-      var grid = el.querySelector(".lp-cd-units");
-      if (msg) msg.hidden = false;
+      if (note) note.hidden = false;
       if (grid) grid.hidden = true;
     }
 
@@ -72,35 +68,35 @@ export function runtimeJs() {
       var diff = target - now();
       if (diff <= 0) { finish(); return; }
       var total = Math.floor(diff / 1000);
-      var d = Math.floor(total / 86400);
-      var h = Math.floor((total % 86400) / 3600);
-      var m = Math.floor((total % 3600) / 60);
-      var s = total % 60;
-      if (!showSeconds && s > 0) {
-        m += 1;
-        if (m === 60) { m = 0; h += 1; }
-        if (h === 24) { h = 0; d += 1; }
-      }
-      set(units.days, d < 100 ? pad(d) : String(d));
-      set(units.hours, pad(h));
-      set(units.minutes, pad(m));
-      set(units.seconds, pad(s));
-      el.setAttribute("data-state", "running");
+      /* Without seconds the last minute reads 1, not 0. */
+      if (!units.seconds) total = Math.ceil(total / 60) * 60;
+      set(units.days, pad(Math.floor(total / 86400)));
+      set(units.hours, pad(Math.floor((total % 86400) / 3600)));
+      set(units.minutes, pad(Math.floor((total % 3600) / 60)));
+      set(units.seconds, pad(total % 60));
     }
-
+${
+  preview
+    ? `
+    /* The clock may have been turned back since the end was shown. */
+    el.hidden = false;
+    if (note) note.hidden = true;
+    if (grid) grid.hidden = false;
+    if (el.parentNode) el.parentNode.hidden = false;
+`
+    : ""
+}
     tick();
-    if (!finished) timer = setInterval(tick, 1000);
-  }
+    if (!finished) el.__lp = setInterval(tick, 1000);
+  }`;
 
-  each(document.querySelectorAll("[data-lp-countdown]"), initCountdown);
-
+const form = (preview: boolean) => `
   function initForm(form) {
+    if (form.__lp) return;
+    form.__lp = true;
     var msg = form.querySelector(".lp-form-msg");
     var btn = form.querySelector("button[type=submit]");
-    var native = form.getAttribute("data-mode") === "native";
-    var encoding = form.getAttribute("data-encoding") || "form";
-    var successText = form.getAttribute("data-success") || ${literal("Thanks!")};
-    var errorText = form.getAttribute("data-error") || ${literal("Something went wrong. Please try again.")};
+    var sending = false;
 
     function show(text, kind) {
       if (!msg) return;
@@ -109,8 +105,10 @@ export function runtimeJs() {
     }
 
     form.addEventListener("submit", function (e) {
+      var native = form.getAttribute("data-mode") === "native";
       var hp = form.querySelector(".lp-hp");
       var email = form.querySelector("input[type=email]");
+      if (sending) { e.preventDefault(); return; }
       if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.value.trim())) {
         e.preventDefault();
         show(${literal("Please enter a valid email address.")}, "error");
@@ -118,17 +116,21 @@ export function runtimeJs() {
         return;
       }
       if (hp && hp.value) { e.preventDefault(); return; }
-      if (isPreview && native) {
+      ${
+        preview
+          ? `if (native) {
         e.preventDefault();
         show(${literal("On the published page, the browser would send this form to {url}.")}.replace("{url}", function () { return "\\u2066" + form.action + "\\u2069"; }), "pending");
         return;
+      }`
+          : ""
       }
-      if (native || !window.fetch) return; /* classic form post */
+      if (native || !window.fetch) return; /* a classic form post */
       e.preventDefault();
 
       var data = new FormData(form);
       var options = { method: "POST", headers: { Accept: "application/json" } };
-      if (encoding === "json") {
+      if (form.getAttribute("data-encoding") === "json") {
         var obj = {};
         data.forEach(function (value, key) { obj[key] = value; });
         options.headers["Content-Type"] = "application/json";
@@ -139,7 +141,8 @@ export function runtimeJs() {
         options.body = params;
       }
 
-      if (btn) btn.disabled = true;
+      var errorText = form.getAttribute("data-error") || ${literal("Something went wrong. Please try again.")};
+      sending = true;
       form.classList.add("is-loading");
       show(${literal("Sending…")}, "pending");
 
@@ -147,8 +150,7 @@ export function runtimeJs() {
         .then(function (res) {
           if (res.ok) {
             form.reset();
-            form.classList.add("is-success");
-            show(successText, "success");
+            show(form.getAttribute("data-success") || ${literal("Thanks!")}, "success");
             return;
           }
           return res.json().then(
@@ -160,27 +162,27 @@ export function runtimeJs() {
           );
         })
         .catch(function () {
-          show(errorText + (isPreview ? " " + ${literal("(The endpoint could not be reached from the preview — check the URL and that it allows cross-origin requests.)")} : ""), "error");
+          show(errorText${preview ? ` + " " + ${literal("(The address could not be reached from here. Check it, and that it accepts requests from other sites.)")}` : ""}, "error");
         })
         .then(function () {
+          sending = false;
           if (btn) btn.disabled = false;
           form.classList.remove("is-loading");
         });
     });
-  }
+  }`;
 
-  each(document.querySelectorAll("form[data-lp-form]"), initForm);
+export function runtimeJs(needs: RuntimeNeeds): string {
+  if (!needs.countdown && !needs.form && !needs.year) return "";
+  return `/* LaunchPage */
+(function () {
+  "use strict";
+  function each(list, fn) { for (var i = 0; i < list.length; i++) fn(list[i]); }
+${needs.countdown ? countdown(needs.preview) : ""}${needs.form ? form(needs.preview) : ""}
+
+  function start() {${needs.year ? '\n    each(document.querySelectorAll("[data-lp-year]"), function (el) { el.textContent = String(new Date().getFullYear()); });' : ""}${needs.countdown ? '\n    each(document.querySelectorAll("[data-lp-countdown]"), initCountdown);' : ""}${needs.form ? '\n    each(document.querySelectorAll("form[data-lp-form]"), initForm);' : ""}
+  }
+  start();${needs.preview ? "\n  window.__LP_START__ = start;" : ""}
 })();
 `;
 }
-
-/** Extra script injected only into the builder preview. */
-export const PREVIEW_JS = `(function () {
-  document.addEventListener("click", function (e) {
-    var a = e.target && e.target.closest ? e.target.closest("a") : null;
-    if (!a) return;
-    var href = a.getAttribute("href") || "";
-    if (href.charAt(0) === "#" || a.target === "_blank") return;
-    e.preventDefault();
-  });
-})();`;

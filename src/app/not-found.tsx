@@ -1,27 +1,40 @@
-import { LanguageMenu } from "./language";
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
+import { SiteHeader, SkipLink } from "@/components/site/site-header";
+import "@/styles/text.css";
 
 export const metadata = {
   title: { absolute: "Page not found · LaunchPage" },
   robots: { index: false },
 };
+
+/** A bare place on the wall, with what is left of the poster that hung there. */
 export default function NotFound() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-4 p-10 text-center">
-      <p className="text-sm font-medium text-primary">404</p>
-      <h1 className="text-3xl font-bold tracking-tight">
-        This page isn&apos;t launching anytime soon
-      </h1>
-      <p className="text-muted-foreground">
-        The page you&apos;re looking for doesn&apos;t exist.
-      </p>
-      <Link href="/" className={buttonVariants()}>
-        Back home
-      </Link>
-      <div className="ld-missing">
-        <LanguageMenu />
+    <>
+      <SkipLink />
+      <div className="lost on-wall">
+        <SiteHeader />
+        <main id="main">
+          <div className="lost-words">
+            <h1>Nothing is up here yet</h1>
+            <p>This page could not be found. The link may be broken, or the page may have moved.</p>
+            <div className="lost-buttons">
+              <Link className="btn btn-main" href="/builder/">
+                Open the builder
+              </Link>
+              <Link className="btn" href="/">
+                Home
+              </Link>
+            </div>
+          </div>
+          <div className="lost-place" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </div>
+        </main>
       </div>
-    </main>
+    </>
   );
 }

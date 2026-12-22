@@ -1,0 +1,747 @@
+/* The wall: a question, a strip of paper to answer on, and eleven real pages. */
+.wall {
+  overflow: hidden;
+}
+.wall-main {
+  position: relative;
+  --k: 1;
+  height: calc(1130px * var(--k));
+}
+.wall-words {
+  position: relative;
+  z-index: 25;
+  width: min(49.5%, 900px);
+  padding: 30px 0 0 var(--side);
+  pointer-events: none;
+}
+[dir="rtl"] .wall-words {
+  padding: 30px var(--side) 0 0;
+}
+.wall-words > * {
+  pointer-events: auto;
+}
+.wall-lead {
+  max-width: 33em;
+  margin-top: 20px;
+  font-size: clamp(18px, 1.4vw, 22px);
+  line-height: 1.4;
+}
+.strips {
+  display: grid;
+  gap: 0;
+  width: min(100%, 620px);
+  margin-top: 26px;
+}
+.strip-name {
+  width: 100%;
+  height: 76px;
+  padding: 0 20px;
+  border: 0;
+  background: #fff;
+  color: var(--ink);
+  font-size: clamp(28px, 2.7vw, 40px);
+  font-weight: 700;
+  font-stretch: 110%;
+  letter-spacing: -0.02em;
+}
+.strip-name::placeholder {
+  color: #7d6a60;
+  opacity: 1;
+}
+.strip-name:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: 0;
+}
+.strip-date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  min-height: 52px;
+  padding: 2px 20px;
+  border-top: 2px solid var(--ink);
+  background: #fff;
+  font-weight: 500;
+}
+.strip-date:focus-within {
+  outline: 4px solid var(--ink);
+}
+.strip-date input {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.strip-date input:focus {
+  outline: 0;
+}
+
+/* Each poster hangs in a place: where it begins, how wide it is, and what it covers. */
+.poster {
+  position: absolute;
+  z-index: var(--z, 4);
+  top: calc(var(--y) * var(--k) * 1px);
+  inset-inline-start: var(--x);
+  width: calc(var(--w) * var(--k) * 1px);
+  aspect-ratio: 620 / 877;
+  background: #fff;
+  box-shadow:
+    0 0 1px rgb(var(--drop) / 0.5),
+    0 10px 22px -14px rgb(var(--drop) / 0.7);
+  --lp-scale: calc(var(--w) * var(--k) / 620);
+}
+.poster-hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.poster-hit:hover {
+  box-shadow: inset 0 0 0 6px var(--ink);
+}
+.poster-hit:focus-visible {
+  outline: 6px solid var(--ink);
+  outline-offset: -6px;
+  box-shadow: inset 0 0 0 9px #fff;
+}
+.poster:has(.poster-hit:focus-visible) {
+  z-index: 19;
+}
+.front-bar {
+  position: absolute;
+  z-index: 21;
+  top: calc((var(--fy) + var(--fw) * 1.4145) * var(--k) * 1px);
+  inset-inline-start: var(--fx);
+  display: flex;
+  align-items: center;
+  width: calc(var(--fw) * var(--k) * 1px);
+  background: #fff;
+  color: #1f0b04;
+}
+.front-bar .btn {
+  flex: 1;
+  min-height: 62px;
+  padding-inline: 12px;
+  font-size: 19px;
+}
+.front-bar .btn:hover {
+  background: #fff;
+  color: #1f0b04;
+}
+.front-bar p {
+  flex: none;
+  max-width: 46%;
+  padding: 0 18px;
+  line-height: 1.15;
+}
+.front-bar strong {
+  font-weight: 500;
+}
+
+.wall-main {
+  --fx: 65%;
+  --fy: 26;
+  --fw: 404;
+}
+.slot-0 {
+  --x: var(--fx);
+  --y: var(--fy);
+  --w: var(--fw);
+  --z: 20;
+}
+.slot-1 {
+  --x: 90%;
+  --y: 128;
+  --w: 244;
+  --z: 4;
+}
+.slot-2 {
+  --x: 52.4%;
+  --y: 92;
+  --w: 232;
+  --z: 5;
+}
+.slot-3 {
+  --x: -3.6%;
+  --y: 552;
+  --w: 262;
+  --z: 6;
+}
+.slot-4 {
+  --x: 12.6%;
+  --y: 596;
+  --w: 304;
+  --z: 9;
+}
+.slot-5 {
+  --x: 32.6%;
+  --y: 552;
+  --w: 246;
+  --z: 8;
+}
+.slot-6 {
+  --x: 48.4%;
+  --y: 458;
+  --w: 276;
+  --z: 7;
+}
+.slot-7 {
+  --x: 65.6%;
+  --y: 706;
+  --w: 262;
+  --z: 11;
+}
+.slot-8 {
+  --x: 82.4%;
+  --y: 610;
+  --w: 316;
+  --z: 10;
+}
+.slot-9 {
+  --x: 3.4%;
+  --y: 898;
+  --w: 244;
+  --z: 12;
+}
+.slot-10 {
+  --x: 40.6%;
+  --y: 838;
+  --w: 300;
+  --z: 13;
+}
+@media (min-width: 1100px) and (max-width: 1239px) {
+  .wall-main {
+    --k: 0.79;
+  }
+}
+@media (min-width: 1240px) and (max-width: 1379px) {
+  .wall-main {
+    --k: 0.89;
+  }
+}
+@media (min-width: 1520px) and (max-width: 1719px) {
+  .wall-main {
+    --k: 1.09;
+  }
+}
+@media (min-width: 1720px) and (max-width: 1999px) {
+  .wall-main {
+    --k: 1.24;
+  }
+}
+@media (min-width: 2000px) {
+  .wall-main {
+    --k: 1.45;
+  }
+}
+
+/* Between a phone and a desk: the front poster beside the words, the others in two rows below. */
+@media (max-width: 1099px) {
+  .wall-main {
+    --k: 1;
+    --fx: 60%;
+    --fy: 14;
+    --fw: 272;
+    height: calc(1060px * var(--k));
+  }
+  .wall-words {
+    width: 58%;
+    padding-top: 14px;
+  }
+  .front-bar .btn {
+    min-height: 54px;
+    font-size: 17px;
+  }
+  .front-bar p {
+    padding: 0 12px;
+    font-size: 15px;
+  }
+  .strip-name {
+    height: 64px;
+    padding-inline: 14px;
+  }
+  .strip-date {
+    padding-inline: 14px;
+  }
+  .slot-1 {
+    --x: 91%;
+    --y: 90;
+    --w: 190;
+  }
+  .slot-2 {
+    --x: 64%;
+    --y: 494;
+    --w: 206;
+  }
+  .slot-3 {
+    --x: -5%;
+    --y: 494;
+    --w: 196;
+  }
+  .slot-4 {
+    --x: 17%;
+    --y: 536;
+    --w: 214;
+  }
+  .slot-5 {
+    --x: 42.5%;
+    --y: 510;
+    --w: 186;
+  }
+  .slot-6 {
+    --x: 86%;
+    --y: 520;
+    --w: 200;
+  }
+  .slot-7 {
+    --x: 53%;
+    --y: 752;
+    --w: 216;
+  }
+  .slot-8 {
+    --x: 78%;
+    --y: 786;
+    --w: 206;
+  }
+  .slot-9 {
+    --x: 3%;
+    --y: 770;
+    --w: 206;
+  }
+  .slot-10 {
+    --x: 28.5%;
+    --y: 806;
+    --w: 212;
+  }
+}
+@media (min-width: 860px) and (max-width: 1099px) {
+  .wall-main {
+    --k: 1.22;
+  }
+}
+
+/* On a phone the words come first, then the front poster with two behind it, then the rest in rows of three. */
+@media (max-width: 699px) {
+  .wall-main {
+    --k: 1;
+    --fx: calc(50% - 121px);
+    --fy: 0;
+    --fw: 242;
+    height: auto;
+    padding-bottom: 0;
+  }
+  .wall-words,
+  [dir="rtl"] .wall-words {
+    width: auto;
+    padding: 8px 16px 0;
+  }
+  .wall-lead {
+    margin-top: 12px;
+    font-size: 17px;
+    line-height: 1.35;
+  }
+  .strips {
+    width: auto;
+    margin-top: 14px;
+  }
+  .strip-name {
+    height: 56px;
+    font-size: 26px;
+  }
+  .strip-date {
+    min-height: 46px;
+  }
+  .posters {
+    position: relative;
+    height: 1064px;
+    margin-top: 18px;
+  }
+  .front-bar .btn {
+    min-height: 56px;
+  }
+  .slot-1 {
+    --x: -14%;
+    --y: 26;
+    --w: 146;
+  }
+  .slot-2 {
+    --x: 78%;
+    --y: 62;
+    --w: 146;
+  }
+  .slot-3 {
+    --x: -6%;
+    --y: 424;
+    --w: 152;
+  }
+  .slot-4 {
+    --x: 29%;
+    --y: 440;
+    --w: 162;
+  }
+  .slot-5 {
+    --x: 67%;
+    --y: 418;
+    --w: 150;
+  }
+  .slot-6 {
+    --x: -9%;
+    --y: 636;
+    --w: 158;
+  }
+  .slot-7 {
+    --x: 27%;
+    --y: 660;
+    --w: 150;
+  }
+  .slot-8 {
+    --x: 62%;
+    --y: 622;
+    --w: 172;
+  }
+  .slot-9 {
+    --x: 1%;
+    --y: 856;
+    --w: 178;
+  }
+  .slot-10 {
+    --x: 49%;
+    --y: 868;
+    --w: 186;
+  }
+}
+@media (min-width: 480px) and (max-width: 699px) {
+  .posters {
+    height: calc(1064px * var(--k));
+  }
+  .wall-main {
+    --k: 1.36;
+    --fx: calc(50% - 164.5px);
+  }
+}
+@media (max-width: 374px) {
+  .wall-main {
+    --k: 0.92;
+    --fx: calc(50% - 111px);
+  }
+  .posters {
+    height: 980px;
+  }
+}
+
+/* Three screens standing on one line. */
+.widths {
+  padding: clamp(64px, 8vw, 130px) var(--side) 0;
+  background: var(--paste);
+}
+.widths-words {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 20px clamp(32px, 6vw, 110px);
+  align-items: end;
+}
+.widths-words p,
+.check-words p,
+.parcel-words p {
+  max-width: 34em;
+  font-size: 19px;
+  line-height: 1.45;
+}
+.screens {
+  --unit: calc((100vw - 2 * var(--side)) / 2850);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: clamp(40px, 5vw, 80px);
+}
+.screen-sheet {
+  position: relative;
+  width: calc(var(--width) * var(--unit));
+  height: calc(var(--height) * var(--unit));
+  border: 2px solid var(--ink);
+  background: #fff;
+  box-sizing: content-box;
+  overflow: hidden;
+}
+.screen-desktop {
+  --width: 1440;
+  --height: 900;
+}
+.screen-tablet {
+  --width: 820;
+  --height: 1180;
+}
+.screen-phone {
+  --width: 390;
+  --height: 844;
+}
+.screen > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  padding: 14px 0 clamp(48px, 6vw, 96px);
+  line-height: 1.2;
+}
+.screen-name {
+  font-size: clamp(20px, 2vw, 32px);
+  font-weight: 700;
+}
+/* The names are as wide as the screens they stand for. */
+.screen-desktop .screen-name {
+  font-stretch: 125%;
+}
+.screen-phone .screen-name {
+  font-stretch: 75%;
+}
+@media (max-width: 899px) {
+  .widths-words {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 699px) {
+  /* Two of them stand next to each other below the wide one, still to one scale. */
+  .screens {
+    --unit: calc((100vw - 2 * var(--side)) / 1440);
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+  .screen-desktop {
+    width: 100%;
+  }
+  .screen-desktop > p {
+    padding-bottom: 32px;
+  }
+  .screen-sheet {
+    box-sizing: border-box;
+  }
+}
+
+/* The check before the launch: a list on a sheet that is pasted over the edge of the section. */
+.check {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 40px clamp(32px, 6vw, 110px);
+  align-items: center;
+  padding: clamp(64px, 8vw, 130px) var(--side);
+}
+.check-words {
+  display: grid;
+  justify-items: start;
+  gap: 22px;
+}
+.check-sheet {
+  background: var(--sheet);
+  padding: clamp(18px, 2.4vw, 36px);
+}
+.check-count {
+  padding-bottom: 14px;
+  border-bottom: 4px solid var(--ink);
+  font-size: clamp(22px, 2.1vw, 32px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.check-sheet li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1.5px solid #cfc4bc;
+}
+.check-sheet li:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+.check-sheet li strong,
+.check-sheet li span {
+  display: block;
+}
+.check-sheet li strong {
+  font-weight: 700;
+  line-height: 1.3;
+}
+.check-sheet li span {
+  color: #65503f;
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+[data-level="stop"] > svg {
+  color: var(--stop);
+}
+[data-level="look"] > svg {
+  color: var(--look);
+}
+[data-level="good"] > svg {
+  color: var(--good);
+}
+@media (max-width: 899px) {
+  .check {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The parcel, lying open. */
+.parcel-section {
+  padding: clamp(64px, 8vw, 130px) var(--side) clamp(72px, 9vw, 150px);
+  background: var(--ground);
+}
+.parcel-words {
+  display: grid;
+  gap: 18px;
+  max-width: 900px;
+}
+.parcel {
+  --flap: clamp(26px, 5vw, 84px);
+  --card: #d9b48c;
+  position: relative;
+  margin: calc(var(--flap) + 34px) var(--flap) 0;
+  border: 2px solid #1f0b04;
+  background: #c79c6d;
+}
+.dark .parcel {
+  --card: #b08654;
+  background: #94693a;
+}
+.flap {
+  position: absolute;
+  background: var(--card);
+}
+.flap::after {
+  content: "";
+  position: absolute;
+  background: rgb(31 11 4 / 0.14);
+}
+.flap-top {
+  inset: calc(-1 * var(--flap)) 0 100%;
+  clip-path: polygon(3% 0, 97% 0, 100% 100%, 0 100%);
+}
+/* What is left of the tape that held it together. */
+.flap-top::after {
+  inset: 0 calc(50% - 34px);
+}
+.flap-start,
+.flap-end {
+  top: 0;
+  bottom: 0;
+  width: var(--flap);
+}
+.flap-start {
+  inset-inline-end: 100%;
+  clip-path: polygon(0 4%, 100% 0, 100% 100%, 0 96%);
+}
+.flap-end {
+  inset-inline-start: 100%;
+  clip-path: polygon(0 0, 100% 4%, 100% 96%, 0 100%);
+}
+[dir="rtl"] .flap-start {
+  clip-path: polygon(0 0, 100% 4%, 100% 96%, 0 100%);
+}
+[dir="rtl"] .flap-end {
+  clip-path: polygon(0 4%, 100% 0, 100% 100%, 0 96%);
+}
+.parcel-inside {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(250px, 0.62fr) minmax(0, 1.38fr);
+  align-items: start;
+  padding: clamp(12px, 2vw, 32px);
+}
+.parcel-bill {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 14px;
+  margin-top: 40px;
+  margin-inline-end: -40px;
+  padding: clamp(18px, 2vw, 30px);
+  background: var(--orange);
+  color: #1f0b04;
+  --ink: #1f0b04;
+  --on-ink: #fff;
+  --sheet: #fff;
+}
+.parcel-bill h3 {
+  overflow-wrap: anywhere;
+}
+.parcel-size {
+  font-size: clamp(48px, 5.6vw, 92px);
+  font-weight: 700;
+  font-stretch: 100%;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+}
+.parcel-bill dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-top: 1.5px solid #1f0b04;
+}
+.parcel-bill dt {
+  line-height: 1.3;
+}
+.parcel-bill dd {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.source {
+  max-height: 640px;
+  overflow: auto;
+  padding: 26px clamp(16px, 2.4vw, 34px) 26px calc(40px + clamp(16px, 2.4vw, 34px));
+  background: #fff;
+  color: #1f0b04;
+  font:
+    14px/1.65 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  tab-size: 2;
+}
+.source span {
+  color: #6e594c;
+}
+.source b {
+  font-weight: 600;
+}
+.source mark {
+  background: var(--orange);
+  color: #1f0b04;
+}
+.source-line {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 899px) {
+  .parcel-inside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .parcel-bill {
+    margin: 0 0 -24px;
+    margin-inline-end: 24px;
+  }
+  .source {
+    max-height: 420px;
+    margin-inline-start: 0;
+    padding: 46px 16px 20px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 699px) {
+  .parcel {
+    margin-inline: 0;
+  }
+  .flap-start,
+  .flap-end {
+    display: none;
+  }
+}

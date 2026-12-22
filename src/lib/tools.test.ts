@@ -1,0 +1,253 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { newBlock, newItem } from "./blocks";
+import { runChecks, visibleSamples } from "./checks";
+import { hexToRgb } from "./colour";
+import { oldConfig, oldSamples } from "./fixtures/old-project";
+import { hostingReadme, hostsFor } from "./hosting";
+import { coverFor, extremes, legible, pairsOf } from "./legibility";
+import { addVersion, clearSavedWork, draftKey, fingerprint, listPages, moveOldPages, notePage, packVersions, readPage, readVersions, removePage, thinned, unpackVersions, type Version, writePage } from "./projects";
+import { editDoc } from "./samples";
+import { applyPalette, NO_LOCKS, PALETTES, shuffle } from "./shuffle";
+import { docFromTemplate, TEMPLATES } from "./templates";
+import type { PageConfig } from "./types";
+
+// The shelf of the kit is IndexedDB, which Node does not have. A map stands in for it here; the browser tests use the real one.
+const shelf = vi.hoisted(() => new Map<string, unknown>());
+vi.mock("@/kit", () => ({
+  asideOf: (name: string) => `${name}~other`,
+  readKey: async (key: string) => shelf.get(key),
+  writeKeys: async (entries: [string, unknown][]) => {
+    for (const [key, value] of entries) shelf.set(key, structuredClone(value));
+  },
+  removeKeys: async (keys: string[]) => {
+    for (const key of keys) shelf.delete(key);
+  },
+}));
+
+const now = Date.UTC(2031, 0, 1);
+const doc = (id = "minimalist") => docFromTemplate(id, { target: "2031-05-04T09:00" });
+const check = (config: PageConfig, samples = {}) => new Map(runChecks({ config, samples }, { now }).map((one) => [one.id, one]));
+const patched = (change: (config: PageConfig) => PageConfig) => change(doc().config);
+
+describe("ready for launch", () => {
+  it("stops at a form without an address and offers a way out", () => {
+    const found = check(doc().config).get("form");
+    expect(found).toMatchObject({ level: "stop", part: "form", field: "form.endpoint" });
+    const fixed = found?.fix && "change" in found.fix ? found.fix.change(doc().config) : null;
+    expect(fixed).toMatchObject({ form: { enabled: false } });
+    const written = patched((config) => ({ ...config, contact: { ...config.contact, email: "hi@tea.test" } }));
+    expect(check(written).get("form")?.fix?.label).toBe("Show an email button instead");
+    expect(check(patched((config) => ({ ...config, form: { ...config.form, endpoint: "https://forms.test/1" } }))).get("form")).toMatchObject({ level: "good", detail: "forms.test" });
+    expect(check(patched((config) => ({ ...config, form: { ...config.form, endpoint: "http://forms.test/1" } }))).get("form")?.level).toBe("stop");
+  });
+
+  it("sees a date that has passed, is impossible, or leads nowhere", () => {
+    const dated = (target: string, more = {}) => check(patched((config) => ({ ...config, countdown: { ...config.countdown, target, ...more } }))).get("date");
+    expect(dated("2030-05-04T09:00")).toMatchObject({ level: "stop", title: "The date has already passed" });
+    expect(dated("2031-02-31T09:00")?.title).toBe("The countdown has no valid date");
+    expect(dated("2031-05-04T09:00", { onExpire: "redirect", redirectUrl: "" })?.level).toBe("stop");
+    expect(dated("2031-01-03T00:00", { timezone: "UTC" })).toMatchObject({ level: "good", detail: "2 days to go" });
+    const fix = dated("2030-05-04T09:00")?.fix;
+    expect(fix && "change" in fix && fix.change(doc().config)).toMatchObject({ countdown: { target: expect.stringMatching(/^2031-01-31T/) } });
+  });
+
+  it("finds links that lead nowhere", () => {
+    const config = patched((one) => ({
+      ...one,
+      buttons: [{ id: "b1", label: "Buy", url: "", style: "primary", newTab: false }, { id: "b2", label: "Read", url: "https://tea.test", style: "primary", newTab: false }],
+      socials: [{ id: "s1", platform: "instagram", url: "https://instagram.com/" }, { id: "s2", platform: "github", url: "https://github.com/tea" }],
+      contact: { ...one.contact, show: true, email: "hello@example.com" },
+    }));
+    const found = check(config);
+    expect([...found.keys()].filter((id) => id.startsWith("link."))).toEqual(["link.url.b1", "link.social.s1", "link.contact.email"]);
+    expect(found.has("links")).toBe(false);
+  });
+
+  it("counts our own examples, but not the headline once it carries another name", () => {
+    const fresh = doc();
+    expect(visibleSamples(fresh.config, fresh.samples).map((one) => one.place)).toEqual(["brand.name", "content.headline", "content.description"]);
+    const named = editDoc(fresh, (config) => ({ ...config, brand: { ...config.brand, name: "Teapot" } }));
+    expect(visibleSamples(named.config, named.samples).map((one) => one.place)).toEqual(["content.description"]);
+    expect(check(named.config, {}).get("samples")?.level).toBe("good");
+  });
+
+  it("measures the contrast and mends it", () => {
+    const pale = patched((config) => ({ ...config, design: { ...config.design, mutedColor: "#bbbbbb" } }));
+    const found = check(pale).get("contrast");
+    expect(found).toMatchObject({ level: "stop", field: "design.mutedColor" });
+    const mended = found?.fix && "change" in found.fix ? (found.fix.change(pale) as PageConfig) : pale;
+    expect(check(mended).get("contrast")?.level).toBe("good");
+  });
+
+  it("asks for a picture to share, for hidden pages and for descriptions of pictures", () => {
+    const image = { id: "i", name: "big.jpg", mime: "image/jpeg", dataUrl: `data:image/jpeg;base64,${"A".repeat(4_000_000)}` };
+    const pictures = { ...newBlock("pictures").block, items: [newItem({ image })] };
+    const found = check(patched((config) => ({ ...config, blocks: [pictures, newBlock("pictures").block], seo: { ...config.seo, noindex: true } })));
+    expect(found.get("share")?.level).toBe("look");
+    expect(found.get("index")?.title).toBe("Search engines are asked to stay away");
+    expect(found.get(`alt.${pictures.id}`)?.title).toBe("1 picture has no description");
+    expect([...found.keys()].some((id) => id.startsWith("empty."))).toBe(true);
+    expect(found.get("weight")?.level).toBe("look");
+  });
+});
+
+describe("what can be read", () => {
+  it("is every text of every template", () => {
+    for (const { id } of TEMPLATES) for (const pair of pairsOf(doc(id).config)) expect(pair.ratio, `${id} ${pair.ink}`).toBeGreaterThanOrEqual(pair.wanted);
+  });
+
+  it("is every text of every set of colours, on every template", () => {
+    for (const { id } of TEMPLATES) {
+      for (const palette of PALETTES) for (const pair of pairsOf(applyPalette(doc(id).config, palette))) expect(pair.ratio, `${id} ${palette.name} ${pair.ink}`).toBeGreaterThanOrEqual(pair.wanted);
+    }
+  });
+
+  it("counts the photo behind the text, and covers it as far as needed", () => {
+    const image = { id: "i", name: "p.jpg", mime: "image/jpeg", dataUrl: "data:image/jpeg;base64,AAAA" };
+    const config = patched((one) => ({ ...one, design: { ...one.design, textColor: "#ffffff", mutedColor: "#ffffff", background: { ...one.design.background, kind: "image", image, overlayColor: "#000000", overlayOpacity: 0 } } }));
+    const photo = extremes(new Uint8ClampedArray([0, 0, 0, 255, 250, 250, 250, 255]));
+    expect(legible(config, photo)).toBeNull();
+    const cover = coverFor(config, photo) ?? 0;
+    expect(cover).toBeGreaterThan(40);
+    expect(coverFor({ ...config, design: { ...config.design, background: { ...config.design.background, overlayOpacity: cover } } }, photo)).toBe(cover);
+  });
+});
+
+describe("shuffle", () => {
+  it("never shows a page that cannot be read", () => {
+    const looks = new Set<string>();
+    for (let seed = 1; seed <= 400; seed += 1) {
+      const next = shuffle(doc().config, seed);
+      for (const pair of pairsOf(next)) expect(pair.ratio, `seed ${seed} ${pair.ink}`).toBeGreaterThanOrEqual(pair.wanted);
+      looks.add(JSON.stringify([next.design.layout, next.design.headingFont, next.design.background.color]));
+    }
+    expect(looks.size).toBeGreaterThan(300);
+  });
+
+  it("gives the same look for the same number and leaves texts alone", () => {
+    const config = doc("maintenance").config;
+    expect(shuffle(config, 7)).toEqual(shuffle(config, 7));
+    expect(shuffle(config, 7).content).toBe(config.content);
+  });
+
+  it("leaves alone what is locked", () => {
+    const { config } = doc("domain");
+    for (let seed = 1; seed <= 60; seed += 1) {
+      const colours = shuffle(config, seed, { ...NO_LOCKS, colours: true }).design;
+      expect([colours.textColor, colours.background.color, colours.animation]).toEqual([config.design.textColor, config.design.background.color, config.design.animation]);
+      expect(shuffle(config, seed, { ...NO_LOCKS, type: true }).design.headingFont).toBe("sora");
+      expect(shuffle(config, seed, { ...NO_LOCKS, layout: true }).design).toMatchObject({ layout: "poster", countdownStyle: "boxes", radius: 14 });
+    }
+  });
+});
+
+describe("hosting", () => {
+  it("explains status 503 for outages only", () => {
+    const server = (id: string) => hostsFor(doc(id).config).find((host) => host.id === "server");
+    expect(server("maintenance")?.code?.map((one) => one.name)).toEqual(["Nginx", "Apache"]);
+    expect(server("minimalist")?.code?.[0].text).toContain("root /var/www/launchpage;");
+  });
+
+  it("writes a README about this page, whatever its name is", () => {
+    const config = patched((one) => ({ ...one, brand: { ...one.brand, name: "Tea`pot\n# <b>" }, form: { ...one.form, endpoint: "https://forms.test/a`b" }, headlines: [{ id: "a", text: "A" }, { id: "b", text: "B" }] }));
+    const text = hostingReadme(config);
+    expect(text.split("\n")[0]).toBe("# Tea\\`pot \\# \\<b\\>");
+    expect(text).toContain("Signups go to ``https://forms.test/a`b``.");
+    expect(text).toContain("version-a/, version-b/");
+    expect(text).toContain("SIL Open Font License: Inter.");
+    expect(hostingReadme(doc("status").config)).toContain("ErrorDocument 503");
+    expect(text).not.toMatch(/undefined|\[object/);
+  });
+});
+
+describe("pages on this device", () => {
+  const local = new Map<string, string>();
+  beforeEach(() => {
+    shelf.clear();
+    local.clear();
+    // Object.keys() lists the entries of a real localStorage, too.
+    const storage = new Proxy(
+      { getItem: (key: string) => local.get(key) ?? null, setItem: (key: string, value: string) => void local.set(key, value), removeItem: (key: string) => void local.delete(key) },
+      { ownKeys: () => [...local.keys()], getOwnPropertyDescriptor: (_, key) => (local.has(String(key)) ? { enumerable: true, configurable: true, value: local.get(String(key)) } : undefined) },
+    );
+    vi.stubGlobal("localStorage", storage);
+    vi.stubGlobal("navigator", {});
+  });
+
+  const old = () => {
+    local.set("launchpage:projects", JSON.stringify([{ id: "proj_1", name: "Tea", updatedAt: 1_700_000_000_000, templateId: "startup" }, { id: "proj_2", name: "Broken", updatedAt: 1, templateId: "x" }]));
+    local.set("launchpage:project:proj_1", JSON.stringify(oldConfig));
+    local.set("launchpage:samples:proj_1", JSON.stringify(oldSamples));
+    local.set("launchpage:project:proj_2", "{not json");
+    local.set("launchpage:last", "proj_1");
+  };
+
+  it("moves the pages of the first version, and leaves what it cannot read", async () => {
+    old();
+    expect(await moveOldPages()).toBe(1);
+    const saved = await readPage("proj_1");
+    expect(saved).toMatchObject({ name: "Tea", config: oldConfig, samples: { "content.eyebrow": "Early access" } });
+    expect(await listPages()).toEqual([expect.objectContaining({ id: "proj_1", name: "Tea", at: 1_700_000_000_000 })]);
+    expect(local.get("launchpage.last")).toBe("proj_1");
+    expect([...local.keys()].filter((key) => key.startsWith("launchpage:")).sort()).toEqual(["launchpage:last", "launchpage:project:proj_2", "launchpage:projects"]);
+    // A second visit changes nothing.
+    expect(await moveOldPages()).toBe(0);
+  });
+
+  it("does not overwrite a page that has been moved already", async () => {
+    old();
+    await writePage("proj_1", { name: "Newer", ...doc() });
+    await moveOldPages();
+    expect((await readPage("proj_1"))?.name).toBe("Newer");
+  });
+
+  it("brings a deleted page back as it was", async () => {
+    await writePage("a", { name: null, ...doc() }, 5);
+    await addVersion("a", doc(), "kept", "First");
+    const undo = await removePage("a");
+    expect(await listPages()).toEqual([]);
+    expect(shelf.has(draftKey("a"))).toBe(false);
+    await undo();
+    expect(await listPages()).toEqual([expect.objectContaining({ id: "a", name: "Nightbus", at: 5 })]);
+    expect(await readVersions("a")).toHaveLength(1);
+  });
+
+  it("clears everything it has stored, and nothing else", async () => {
+    old();
+    local.set("other-app", "1");
+    await moveOldPages();
+    await addVersion("proj_1", doc(), "kept");
+    await clearSavedWork();
+    expect([...shelf.values()]).toEqual([]);
+    expect([...local.keys()]).toEqual(["other-app"]);
+  });
+
+  it("stores a picture once, however many versions show it", async () => {
+    const dataUrl = `data:image/png;base64,${"B".repeat(5000)}`;
+    const { config, samples } = doc();
+    const withLogo = (headline: string) => {
+      return { samples, config: { ...config, brand: { ...config.brand, logo: { id: "l", name: "l.png", mime: "image/png", dataUrl } }, content: { ...config.content, headline } } };
+    };
+    await addVersion("a", withLogo("One"), "opened");
+    await addVersion("a", withLogo("One"), "download");
+    const versions = await addVersion("a", withLogo("Two"), "download");
+    expect(versions.map((one) => one.config.content.headline)).toEqual(["Two", "One"]);
+    const stored = packVersions(versions);
+    expect(Object.keys(stored.files)).toEqual([fingerprint(dataUrl)]);
+    expect(unpackVersions(stored)).toEqual(versions);
+  });
+
+  it("lets the unnamed versions go first when there are too many", () => {
+    const version = (id: string, at: number, why: Version["why"]): Version => ({ id, at, why, name: "", ...doc() });
+    const all = [version("d", 4, "download"), version("c", 3, "kept"), version("b", 2, "download"), version("a", 1, "kept")];
+    expect(thinned(all, 3).map((one) => one.id)).toEqual(["d", "c", "a"]);
+    expect(thinned(all, 1).map((one) => one.id)).toEqual(["c"]);
+  });
+
+  it("lists a page once, with its newest name", async () => {
+    await notePage({ id: "a", name: "Old", at: 1, size: 1 });
+    await notePage({ id: "b", name: "Other", at: 2, size: 1 });
+    await notePage({ id: "a", name: "New", at: 3, size: 1 });
+    expect((await listPages()).map((one) => one.name)).toEqual(["New", "Other"]);
+  });
+});

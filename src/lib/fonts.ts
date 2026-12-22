@@ -1,58 +1,67 @@
+// The typefaces a page can use. The files of the web fonts come with this site
+// (see page-fonts.ts), and an exported page carries the ones it uses.
+
 export interface FontOption {
   id: string;
   label: string;
-  /** Google Fonts family name; undefined for system stacks. */
-  google?: string;
-  weights?: number[];
+  /** Family name; undefined for the fonts every device has. */
+  family?: string;
+  weights: readonly number[];
   stack: string;
   category: "sans" | "serif" | "display" | "mono";
+  /** Average width of a letter in em, to guess the width of a line before the font is there. */
+  width: number;
 }
 
-export const FONTS: FontOption[] = [
-  { id: "system-sans", label: "System Sans", category: "sans", stack: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif' },
-  { id: "system-serif", label: "System Serif", category: "serif", stack: 'Georgia, Cambria, "Times New Roman", Times, serif' },
-  { id: "system-mono", label: "System Mono", category: "mono", stack: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace' },
-  { id: "inter", label: "Inter", google: "Inter", weights: [400, 500, 600, 700, 800], category: "sans", stack: '"Inter", system-ui, sans-serif' },
-  { id: "dm-sans", label: "DM Sans", google: "DM Sans", weights: [400, 500, 600, 700], category: "sans", stack: '"DM Sans", system-ui, sans-serif' },
-  { id: "manrope", label: "Manrope", google: "Manrope", weights: [400, 500, 600, 700, 800], category: "sans", stack: '"Manrope", system-ui, sans-serif' },
-  { id: "plus-jakarta", label: "Plus Jakarta Sans", google: "Plus Jakarta Sans", weights: [400, 500, 600, 700, 800], category: "sans", stack: '"Plus Jakarta Sans", system-ui, sans-serif' },
-  { id: "poppins", label: "Poppins", google: "Poppins", weights: [400, 500, 600, 700, 800], category: "sans", stack: '"Poppins", system-ui, sans-serif' },
-  { id: "montserrat", label: "Montserrat", google: "Montserrat", weights: [400, 500, 600, 700, 800], category: "sans", stack: '"Montserrat", system-ui, sans-serif' },
-  { id: "space-grotesk", label: "Space Grotesk", google: "Space Grotesk", weights: [400, 500, 600, 700], category: "sans", stack: '"Space Grotesk", system-ui, sans-serif' },
-  { id: "sora", label: "Sora", google: "Sora", weights: [400, 500, 600, 700, 800], category: "sans", stack: '"Sora", system-ui, sans-serif' },
-  { id: "outfit", label: "Outfit", google: "Outfit", weights: [400, 500, 600, 700, 800], category: "sans", stack: '"Outfit", system-ui, sans-serif' },
-  { id: "ibm-plex-sans", label: "IBM Plex Sans", google: "IBM Plex Sans", weights: [400, 500, 600, 700], category: "sans", stack: '"IBM Plex Sans", system-ui, sans-serif' },
-  { id: "rubik", label: "Rubik", google: "Rubik", weights: [400, 500, 600, 700, 800], category: "sans", stack: '"Rubik", system-ui, sans-serif' },
-  { id: "raleway", label: "Raleway", google: "Raleway", weights: [400, 500, 600, 700, 800], category: "sans", stack: '"Raleway", system-ui, sans-serif' },
-  { id: "archivo", label: "Archivo", google: "Archivo", weights: [400, 500, 600, 700, 800], category: "sans", stack: '"Archivo", system-ui, sans-serif' },
-  { id: "syne", label: "Syne", google: "Syne", weights: [400, 500, 600, 700, 800], category: "display", stack: '"Syne", system-ui, sans-serif' },
-  { id: "unbounded", label: "Unbounded", google: "Unbounded", weights: [400, 500, 600, 700, 800], category: "display", stack: '"Unbounded", system-ui, sans-serif' },
-  { id: "bebas-neue", label: "Bebas Neue", google: "Bebas Neue", weights: [400], category: "display", stack: '"Bebas Neue", Impact, sans-serif' },
-  { id: "playfair", label: "Playfair Display", google: "Playfair Display", weights: [400, 500, 600, 700, 800], category: "serif", stack: '"Playfair Display", Georgia, serif' },
-  { id: "cormorant", label: "Cormorant Garamond", google: "Cormorant Garamond", weights: [400, 500, 600, 700], category: "serif", stack: '"Cormorant Garamond", Georgia, serif' },
-  { id: "fraunces", label: "Fraunces", google: "Fraunces", weights: [400, 500, 600, 700, 800], category: "serif", stack: '"Fraunces", Georgia, serif' },
-  { id: "lora", label: "Lora", google: "Lora", weights: [400, 500, 600, 700], category: "serif", stack: '"Lora", Georgia, serif' },
-  { id: "libre-baskerville", label: "Libre Baskerville", google: "Libre Baskerville", weights: [400, 700], category: "serif", stack: '"Libre Baskerville", Georgia, serif' },
-  { id: "instrument-serif", label: "Instrument Serif", google: "Instrument Serif", weights: [400], category: "serif", stack: '"Instrument Serif", Georgia, serif' },
-  { id: "jetbrains-mono", label: "JetBrains Mono", google: "JetBrains Mono", weights: [400, 500, 600, 700, 800], category: "mono", stack: '"JetBrains Mono", ui-monospace, monospace' },
-  { id: "space-mono", label: "Space Mono", google: "Space Mono", weights: [400, 700], category: "mono", stack: '"Space Mono", ui-monospace, monospace' },
+const sans = "system-ui, sans-serif";
+const serif = "Georgia, serif";
+const mono = "ui-monospace, monospace";
+const web = (id: string, family: string, category: FontOption["category"], width: number, weights: readonly number[], fallback = category === "serif" ? serif : category === "mono" ? mono : sans): FontOption => ({
+  id,
+  label: family,
+  family,
+  weights,
+  stack: `"${family}", ${fallback}`,
+  category,
+  width,
+});
+const to700 = [400, 500, 600, 700] as const;
+const to800 = [400, 500, 600, 700, 800] as const;
+const system = [400, 700] as const;
+
+export const FONTS: readonly FontOption[] = [
+  { id: "system-sans", label: "System Sans", category: "sans", width: 0.47, weights: system, stack: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif' },
+  { id: "system-serif", label: "System Serif", category: "serif", width: 0.46, weights: system, stack: 'Georgia, Cambria, "Times New Roman", Times, serif' },
+  { id: "system-mono", label: "System Mono", category: "mono", width: 0.6, weights: system, stack: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace' },
+  web("inter", "Inter", "sans", 0.478, to800),
+  web("dm-sans", "DM Sans", "sans", 0.47, to700),
+  web("manrope", "Manrope", "sans", 0.46, to800),
+  web("plus-jakarta", "Plus Jakarta Sans", "sans", 0.468, to800),
+  web("poppins", "Poppins", "sans", 0.5, to800),
+  web("montserrat", "Montserrat", "sans", 0.503, to800),
+  web("space-grotesk", "Space Grotesk", "sans", 0.489, to700),
+  web("sora", "Sora", "sans", 0.507, to800),
+  web("outfit", "Outfit", "sans", 0.445, to800),
+  web("ibm-plex-sans", "IBM Plex Sans", "sans", 0.47, to700),
+  web("rubik", "Rubik", "sans", 0.468, to800),
+  web("raleway", "Raleway", "sans", 0.463, to800),
+  web("archivo", "Archivo", "sans", 0.44, to800),
+  web("syne", "Syne", "display", 0.46, to800),
+  web("unbounded", "Unbounded", "display", 0.6, to800),
+  web("bebas-neue", "Bebas Neue", "display", 0.342, [400], "Impact, sans-serif"),
+  web("playfair", "Playfair Display", "serif", 0.452, to800),
+  web("cormorant", "Cormorant Garamond", "serif", 0.394, to700),
+  web("fraunces", "Fraunces", "serif", 0.469, to800),
+  web("lora", "Lora", "serif", 0.468, to700),
+  web("libre-baskerville", "Libre Baskerville", "serif", 0.517, [400, 700]),
+  web("instrument-serif", "Instrument Serif", "serif", 0.341, [400]),
+  web("jetbrains-mono", "JetBrains Mono", "mono", 0.6, to800),
+  web("space-mono", "Space Mono", "mono", 0.612, [400, 700]),
 ];
 
 export const CUSTOM_FONT_PREFIX = "custom:";
 
-export function getFont(id: string): FontOption {
-  return FONTS.find((f) => f.id === id) ?? FONTS[0];
-}
+export const getFont = (id: string): FontOption => FONTS.find((font) => font.id === id) ?? FONTS[0];
 
-/** Builds a Google Fonts css2 URL for the given font ids, or null when none are needed. */
-export function googleFontsUrl(ids: string[]): string | null {
-  const unique = Array.from(new Set(ids))
-    .filter((id) => !id.startsWith(CUSTOM_FONT_PREFIX))
-    .map(getFont)
-    .filter((f) => f.google);
-  if (unique.length === 0) return null;
-  const families = unique
-    .map((f) => `family=${encodeURIComponent(f.google!).replace(/%20/g, "+")}:wght@${f.weights!.join(";")}`)
-    .join("&");
-  return `https://fonts.googleapis.com/css2?${families}&display=swap`;
-}
+/** The weight of a family that a browser would take for `wanted`. */
+export const nearestWeight = (weights: readonly number[], wanted: number): number => [...weights].sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted))[0] ?? 400;

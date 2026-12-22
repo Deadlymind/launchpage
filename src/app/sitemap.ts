@@ -1,12 +1,15 @@
 import type { MetadataRoute } from "next";
-import { SITE } from "@/lib/site";
+import { siteConfig } from "@/lib/site";
 
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return ["", "/templates", "/builder"].map((path) => ({
-    url: `${SITE.url}${path}`,
-    changeFrequency: "monthly",
-    priority: path === "" ? 1 : 0.7,
-  }));
+  const lastModified = new Date();
+  return [
+    { path: "/", priority: 1 },
+    { path: "/builder/", priority: 0.8 },
+    { path: "/templates/", priority: 0.8 },
+    { path: "/faq/", priority: 0.5 },
+    { path: "/privacy/", priority: 0.3 },
+  ].map(({ path, priority }) => ({ url: `${siteConfig.url}${path}`, lastModified, changeFrequency: "monthly", priority }));
 }

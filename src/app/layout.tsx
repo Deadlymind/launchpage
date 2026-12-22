@@ -1,71 +1,39 @@
-import { LanguageRuntime } from "./language";
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { ThemeProvider } from "@/components/theme-provider";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { Toaster } from "@/components/ui/sonner";
-import { SITE } from "@/lib/site";
-import "./globals.css";
+import { Special_Gothic, Special_Gothic_Expanded_One } from "next/font/google";
+import { Shell } from "@/components/site/shell";
+import { Arrive } from "@/kit/Arrive";
+import { siteConfig } from "@/lib/site";
+import { LanguageRuntime } from "./language";
+import "@/styles/base.css";
+import "@/styles/site.css";
 
-const geistSans = Geist({
-  variable: "--font-sans",
-  subsets: ["latin"],
-});
+const gothic = Special_Gothic({ variable: "--font-text", subsets: ["latin"], axes: ["wdth"], display: "swap" });
+const poster = Special_Gothic_Expanded_One({ variable: "--font-poster", subsets: ["latin"], weight: "400", display: "swap" });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const title = `${siteConfig.name} — ${siteConfig.tagline}`;
+const card = { url: "/social/en.png", width: 1200, height: 630, alt: "LaunchPage — free coming soon and launch page builder" };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE.url),
-  title: {
-    default: `${SITE.name} — Free coming soon, maintenance & launch page builder`,
-    template: `%s · ${SITE.name}`,
-  },
-  description: SITE.description,
-  applicationName: SITE.name,
-  keywords: [
-    "coming soon page",
-    "maintenance page",
-    "under construction page",
-    "product launch page",
-    "waitlist landing page",
-    "domain for sale page",
-    "countdown page builder",
-    "free landing page builder",
-    "static HTML export",
-  ],
-  openGraph: {
-    type: "website",
-    siteName: SITE.name,
-    title: `${SITE.name} — Free coming soon & launch page builder`,
-    description: SITE.description,
-    url: "/",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `${SITE.name} — Free coming soon & launch page builder`,
-    description: SITE.description,
-  },
+  metadataBase: new URL(siteConfig.url),
+  title: { default: title, template: `%s · ${siteConfig.name}` },
+  description: siteConfig.description,
+  keywords: siteConfig.keywords,
+  applicationName: siteConfig.name,
   alternates: { canonical: "/" },
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml", sizes: "any" }], apple: "/icons/apple.png" },
+  openGraph: { type: "website", siteName: siteConfig.name, title, description: siteConfig.description, url: "/", images: [card] },
+  twitter: { card: "summary_large_image", title, description: siteConfig.description, images: [card.url] },
+  robots: { index: true, follow: true },
 };
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
-  ],
-};
+export const viewport: Viewport = { themeColor: "#ff5a1f" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <TooltipProvider>{children}</TooltipProvider>
-          <Toaster position="bottom-right" richColors closeButton />
-        </ThemeProvider>
+    <html lang="en" suppressHydrationWarning className={`${gothic.variable} ${poster.variable}`}>
+      <body>
+        <Arrive />
+        <Shell>{children}</Shell>
         <LanguageRuntime />
       </body>
     </html>

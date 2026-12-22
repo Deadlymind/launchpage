@@ -1,12 +1,14 @@
-import { locale, t } from "@/i18n";
+// Reads the files that people bring along: pictures, which are made smaller
+// when they are larger than a page can show, and fonts.
+import { t } from "@/i18n";
+import { uid } from "./ids";
 import type { Asset, FontAsset } from "./types";
-import { uid } from "./defaults";
 
 function readAsDataUrl(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error ?? new Error("Could not read file"));
+    reader.onerror = () => reject(reader.error ?? new Error(t("The file could not be read.")));
     reader.readAsDataURL(file);
   });
 }
@@ -15,7 +17,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("This image could not be decoded."));
+    img.onerror = () => reject(new Error(t("This image could not be decoded.")));
     img.src = src;
   });
 }
@@ -23,15 +25,14 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 
 /**
- * Reads an image upload. Raster images larger than `maxSize` px are downscaled
- * (keeps exported pages fast and projects small enough for localStorage).
- * SVG, GIF and ICO files are kept byte-for-byte.
+ * Reads a picture. One that is larger than `maxSize` pixels is made smaller, so
+ * that the page stays light. SVG, GIF and ICO files are kept as they are.
  */
 export async function readImage(file: File, maxSize: number, quality = 0.86): Promise<Asset> {
   if (!file.type.startsWith("image/") && !/\.(ico|svg)$/i.test(file.name)) {
-    throw new Error("Please choose an image file.");
+    throw new Error(t("Please choose an image file."));
   }
-  if (file.size > MAX_UPLOAD_BYTES) throw new Error("Images must be 8 MB or smaller.");
+  if (file.size > MAX_UPLOAD_BYTES) throw new Error(t("Images must be 8 MB or smaller."));
   const original = await readAsDataUrl(file);
   const mime = file.type || (file.name.endsWith(".svg") ? "image/svg+xml" : "image/x-icon");
   const passthrough = /svg|gif|icon|ico/i.test(mime);
@@ -70,8 +71,8 @@ const FONT_MIME: Record<string, string> = {
 
 export async function readFont(file: File): Promise<FontAsset> {
   const ext = /\.([a-z0-9]+)$/i.exec(file.name)?.[1]?.toLowerCase() ?? "";
-  if (!FONT_MIME[ext]) throw new Error("Upload a .woff2, .woff, .ttf or .otf font file.");
-  if (file.size > 3 * 1024 * 1024) throw new Error("Font files must be 3 MB or smaller.");
+  if (!FONT_MIME[ext]) throw new Error(t("Upload a .woff2, .woff, .ttf or .otf font file."));
+  if (file.size > 3 * 1024 * 1024) throw new Error(t("Font files must be 3 MB or smaller."));
   const raw = await readAsDataUrl(file);
   const dataUrl = `data:${FONT_MIME[ext]};base64,${raw.slice(raw.indexOf(",") + 1)}`;
   const family =
@@ -82,17 +83,4 @@ export async function readFont(file: File): Promise<FontAsset> {
       .replace(/[^\p{L}\p{M}\p{N} ]/gu, "")
       .trim() || t("Custom Font");
   return { id: uid("font"), name: file.name, mime: FONT_MIME[ext], dataUrl, family };
-}
-
-export function formatBytes(dataUrl: string): string {
-  const bytes = Math.round((dataUrl.length - dataUrl.indexOf(",") - 1) * 0.75);
-  if (locale() !== "en") {
-    const mb = bytes >= 1024 * 1024;
-    const unit = mb ? "megabyte" : bytes >= 1024 ? "kilobyte" : "byte";
-    const value = mb ? bytes / 1024 / 1024 : bytes >= 1024 ? bytes / 1024 : bytes;
-    return value.toLocaleString(locale(), { style: "unit", unit, maximumFractionDigits: mb ? 1 : 0 });
-  }
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
