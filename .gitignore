@@ -42,3 +42,8 @@ next-env.d.ts
 
 # local Claude Code settings
 .claude/settings.local.json
+
+# browser tests
+/e2e/.report
+/e2e/.results
+/e2e/.shots
