@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { newBlock, newItem } from "./blocks";
 import { runChecks, visibleSamples } from "./checks";
-import { hexToRgb } from "./colour";
 import { oldConfig, oldSamples } from "./fixtures/old-project";
 import { hostingReadme, hostsFor } from "./hosting";
 import { coverFor, extremes, legible, pairsOf } from "./legibility";

@@ -65,7 +65,7 @@ const inkNames: Record<Ink, string> = { textColor: "Text", mutedColor: "Muted te
 const day = 86_400_000;
 
 export function runChecks({ config, samples }: Doc, options: { now: number; photo?: readonly Rgb[]; size?: (bytes: number) => string }): Check[] {
-  const { brand, content, countdown, form, contact, seo, design } = config;
+  const { brand, content, countdown, form, contact, seo } = config;
   const checks: Check[] = [];
   const add = (check: Check) => checks.push(check);
   const size = options.size ?? ((bytes) => `${(bytes / 1_000_000).toFixed(1)} MB`);

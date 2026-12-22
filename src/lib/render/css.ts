@@ -62,7 +62,7 @@ export function buildCss(config: PageConfig, used: Used): string {
   const { layout } = design;
   const { fitted } = used;
 
-  const sections: (string | false)[] = [
+  const sections: (string | false | null)[] = [
     used.fontFaces,
     `:root{
 --lp-ground:${ground};
