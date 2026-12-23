@@ -7,7 +7,7 @@ import { CUSTOM_FONT_PREFIX, getFont, headingWeight } from "./fonts";
 import { uid } from "./ids";
 import { fontNeeds, type Measure } from "./render";
 import { fontStack, leading } from "./render/css";
-import { fit, wider } from "./render/fit";
+import { bound, breaks, fit, wider } from "./render/fit";
 import { headlineOf } from "./render/parts";
 import { CARD, cardConfig, renderStill } from "./render/still";
 import type { Asset, PageConfig } from "./types";
@@ -81,7 +81,7 @@ function plainCard(config: PageConfig, context: CanvasRenderingContext2D): void 
     context.fillText(words, 60, y);
     y += size * Math.max(0.98, leading(card));
   };
-  for (const word of text.split(/\s+/)) {
+  for (const word of bound(text).split(breaks)) {
     const next = line ? `${line} ${word}` : word;
     if (line && context.measureText(next).width > 1085) {
       write(line);

@@ -51,8 +51,9 @@ test("pictures of the social cards", async ({ page }) => {
       const frame = document.createElement("div");
       frame.setAttribute("data-user-content", "");
       frame.setAttribute("translate", "no");
-      // Korean lines end between words, never inside one, whatever the card says about its other languages.
-      frame.innerHTML = `${html}<style>html[lang="ko"] [data-user-content] * { word-break: keep-all !important; }</style>`;
+      // Korean lines end between words, never inside one, whatever the card says about its other languages. Japanese
+      // ones end where a phrase does.
+      frame.innerHTML = `${html}<style>html[lang="ko"] [data-user-content] * { word-break: keep-all !important; } html[lang="ja"] [data-user-content] * { word-break: auto-phrase !important; }</style>`;
       Object.assign(frame.style, { position: "fixed", inset: "0", width: "1200px", height: "630px", zIndex: "2147483647", overflow: "hidden", background: "white" });
       document.body.append(frame);
       document.documentElement.style.overflow = "hidden";
@@ -60,6 +61,12 @@ test("pictures of the social cards", async ({ page }) => {
     await settle(page, 350);
     const tight = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-fit]")].filter((one) => one.scrollWidth > one.clientWidth + 1 || one.scrollHeight > one.clientHeight + 1).length);
     expect(tight, `the text fits its place in ${lang}`).toBe(0);
+    // A style sheet of the page once took the size of the words away: they were 16 px large, and they "fitted".
+    const size = await page.evaluate(() => {
+      const spoken = [...document.querySelectorAll<HTMLElement>("[data-fit], [data-fit] *")].filter((one) => [...one.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.nodeValue?.trim()));
+      return Math.max(0, ...spoken.map((one) => Number.parseFloat(getComputedStyle(one).fontSize)));
+    });
+    expect(size, `the words can be read in a small preview in ${lang}`).toBeGreaterThanOrEqual(36);
     expect.soft(await page.evaluate(boxes), `letters without a shape in ${lang}: put "Loadout Script" into the card's own font-family`).toEqual([]);
     await page.screenshot({ path: `e2e/.shots/social.${lang}.png`, type: "png" });
   }

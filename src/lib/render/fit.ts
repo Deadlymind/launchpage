@@ -20,7 +20,7 @@ export function guess(font: Pick<FontOption, "width" | "category" | "id" | "digi
   const heavy = 1.02 + Math.max(0, weight - 400) / 2600;
   return (text) => {
     let sum = 0;
-    for (const letter of text.replaceAll("\u00a0", " ")) {
+    for (const letter of text.replace(/[\u00a0\u202f]/g, " ")) {
       const code = letter.codePointAt(0) ?? 0;
       // A sign above or below the letter before it.
       if (/\p{Mn}/u.test(letter)) continue;
@@ -47,13 +47,23 @@ interface Token {
   glue: string;
 }
 
-/** Keeps a short number with the word before it: "No. 4" and "Toaster 2" are one thing. */
-export const bound = (text: string): string => text.replace(/(\S)[^\S\n]+(?=\p{Nd}{1,3}(?![\p{L}\p{N}]))/gu, "$1\u00a0");
+/** What no line may begin with, as in the French "Bientôt !" and "En construction :". */
+const signs = "[:;!?%€»›–—]";
+
+/** Keeps a short number with the word before it: "No. 4" and "Toaster 2" are one thing. So are a word and a sign that stands alone after it. */
+export const bound = (text: string): string =>
+  text
+    .replace(/(\S)[^\S\n]+(?=\p{Nd}{1,3}(?![\p{L}\p{N}]))/gu, "$1\u00a0")
+    .replace(new RegExp(`(\\S)[^\\S\\n\\u00a0\\u202f]+(?=${signs}+(?:\\s|$))`, "gu"), "$1\u00a0")
+    .replace(/([«‹])[^\S\n\u00a0\u202f]+(?=\S)/gu, "$1\u00a0");
+
+/** White space at which a line may be broken. */
+export const breaks = /[^\S\u00a0\u202f]+/;
 
 const withoutSpaces = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/;
 
 function tokens(text: string): Token[] {
-  const words = bound(text).split(/[^\S\u00a0]+/).filter(Boolean);
+  const words = bound(text).split(breaks).filter(Boolean);
   return words.flatMap((word): Token[] => {
     if (!withoutSpaces.test(word) || typeof Intl.Segmenter === "undefined") return [{ text: word, glue: " " }];
     const parts: string[] = [];

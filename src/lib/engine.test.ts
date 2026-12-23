@@ -319,6 +319,14 @@ describe("a headline that fills the page", () => {
     expect(fit("Toaster 2 and 3D glasses", letters).words.map((word) => word.text)).toEqual(["Toaster\u00a02", "and", "3D", "glasses"]);
   });
 
+  it("begins no line with a sign that stands alone, as French has them", () => {
+    const words = (text: string) => fit(text, letters).words.map((word) => word.text);
+    expect(words("En construction\u202f: Nightbus")).toEqual(["En", "construction\u202f:", "Nightbus"]);
+    expect(words("Bientôt : Nightbus !")).toEqual(["Bientôt\u00a0:", "Nightbus\u00a0!"]);
+    expect(words("Le café « Lune » ouvre")).toEqual(["Le", "café", "«\u00a0Lune\u00a0»", "ouvre"]);
+    expect(words("Nightbus – soon, at :noon")).toEqual(["Nightbus\u00a0–", "soon,", "at", ":noon"]);
+  });
+
   it("never gets wider than its longest word allows, in no size", () => {
     const config = page();
     const word = "Donaudampfschifffahrtsgesellschaft";
