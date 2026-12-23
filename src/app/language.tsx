@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { Languages } from "lucide-react";
 import { DesignSwitch } from "@/design/DesignSwitch";
-import { normalizeKey, t, setDictionary } from "@/i18n";
+import { isTranslated, normalizeKey, t, setDictionary } from "@/i18n";
 import { useLocale } from "@/use-locale";
 import "./language.css";
 
@@ -270,6 +270,8 @@ export function LanguageRuntime() {
       if (!source || source.length > 16384) return;
       const s = normalizeKey(source);
       if (!s) return;
+      // What t() has translated is not an English text any more, even if it looks like one.
+      if (source === value && isTranslated(s)) return;
       const translation = lookup(words, s);
       if (!translation && !prior) return;
       const next = translation
