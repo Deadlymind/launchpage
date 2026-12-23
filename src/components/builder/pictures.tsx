@@ -7,8 +7,8 @@ import type { AnimationKind, CountdownStyle, Design, PageConfig, ProgressStyle }
 import { Still } from "../still";
 import { useDesk } from "./desk";
 
-/** A moment that shows two digits everywhere. */
-export const STILL_NOW = Date.UTC(2031, 0, 1, 10, 17, 48);
+/** A moment that shows two digits everywhere, together with the date below. */
+const STILL_NOW = Date.UTC(2031, 0, 1, 10, 17, 48);
 const running = { target: "2031-01-31T09:00", timezone: "UTC" };
 
 /** The page without anything but its ground, to put one part on it. */
@@ -30,9 +30,11 @@ function bare(config: PageConfig, design: Partial<Design>): PageConfig {
 
 const alone = ".lp-fit,.lp-headline{display:none!important}.lp-main{padding:12px 16px!important}.lp-main .lp-stack{align-items:stretch}";
 
-export function Picture({ config, sheet, css }: { config: PageConfig; sheet: Sheet; css?: string }) {
-  const { measured } = useDesk();
-  const html = useMemo(() => renderStill(config, { ...sheet, css, now: STILL_NOW, measure: measured ? measureWith(config) : undefined }), [config, sheet, css, measured]);
+/** `now` is the moment its countdown shows, this minute if nothing else is said. */
+export function Picture({ config, sheet, css, now }: { config: PageConfig; sheet: Sheet; css?: string; now?: number }) {
+  const { measured, minute } = useDesk();
+  const moment = now ?? minute;
+  const html = useMemo(() => renderStill(config, { ...sheet, css, now: moment, measure: measured ? measureWith(config) : undefined }), [config, sheet, css, moment, measured]);
   return (
     <span className="picture" style={{ "--sheet": sheet.width, aspectRatio: `${sheet.width} / ${sheet.height}` } as CSSProperties}>
       <Still html={html} />
@@ -52,7 +54,7 @@ export function CountdownPicture({ kind }: { kind: CountdownStyle }) {
     const page = bare(now, { countdownStyle: kind });
     return { ...page, countdown: { ...page.countdown, enabled: true } };
   }, kind);
-  return <Picture config={config} sheet={strip} css={alone} />;
+  return <Picture config={config} sheet={strip} css={alone} now={STILL_NOW} />;
 }
 
 const tall: Sheet = { width: 480, height: 190 };
@@ -61,18 +63,18 @@ export function ProgressPicture({ kind }: { kind: ProgressStyle }) {
     const page = bare(now, { progressStyle: kind });
     return { ...page, content: { ...page.content, showProgress: true } };
   }, kind);
-  return <Picture config={config} sheet={tall} css={alone} />;
+  return <Picture config={config} sheet={tall} css={alone} now={STILL_NOW} />;
 }
 
 const patch: Sheet = { width: 480, height: 360 };
 export function BackdropPicture({ kind }: { kind: AnimationKind }) {
   const config = useOption((now) => bare(now, { animation: kind }), kind);
-  return <Picture config={config} sheet={patch} css=".lp-page{visibility:hidden}" />;
+  return <Picture config={config} sheet={patch} css=".lp-page{visibility:hidden}" now={STILL_NOW} />;
 }
 
 const desk: Sheet = { width: 1280, height: 800 };
 /** The whole page with another layout or frame. */
 export function PagePicture({ design }: { design: Partial<Pick<Design, "layout" | "frame">> }) {
   const config = useOption((now) => ({ ...now, countdown: { ...now.countdown, ...running }, design: { ...now.design, ...design } }), `${design.layout} ${design.frame}`);
-  return <Picture config={config} sheet={desk} />;
+  return <Picture config={config} sheet={desk} now={STILL_NOW} />;
 }

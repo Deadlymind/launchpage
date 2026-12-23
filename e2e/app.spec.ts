@@ -299,7 +299,7 @@ test.describe("what is downloaded", () => {
     // Every file a page asks for is in the ZIP, beside it.
     for (const [at, html] of texts.entries()) {
       const folder = pages[at].slice(0, -"index.html".length);
-      const files = [...html.matchAll(/(?:href|src)="(?!https?:|data:|mailto:|#)([^"]+)"/g)].map((hit) => hit[1].replace(/^\.\//, ""));
+      const files = [...html.matchAll(/(?:href|src)="(?!https?:|data:|mailto:|#)([^"]+)"/g)].map((hit) => hit[1].replace(/^\.\//, "") || "index.html");
       expect(files.length).toBeGreaterThan(1);
       for (const file of files) expect(names, `${pages[at]} asks for ${file}`).toContain(folder + file);
     }

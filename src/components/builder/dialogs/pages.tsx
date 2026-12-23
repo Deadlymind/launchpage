@@ -126,13 +126,14 @@ export function PagesDialog({ current, onClose, onOpen, onNew, onImport, onRenam
 
   const failed = () => toast.error(t("The browser did not let us store that."));
   const busy = useRef(false);
+  const running = useRef(Promise.resolve());
   /** One thing at a time: the second click of a double click would make another copy, or delete the next page. */
   const run = (work: () => Promise<void>) => {
     if (busy.current) return;
     busy.current = true;
-    work()
+    running.current = work()
       .catch(failed)
-      .finally(() => setTimeout(() => (busy.current = false), 300));
+      .then(() => void setTimeout(() => (busy.current = false), 300));
   };
   const saved = async (id: string) => (id === current?.id ? current.saved : await readPage(id));
   const rename = async (page: PageMeta, name: string | null) => {
@@ -162,7 +163,7 @@ export function PagesDialog({ current, onClose, onOpen, onNew, onImport, onRenam
       if (open) await onOpen(page.id);
       else await load();
     };
-    toast(t("{name} deleted", { name: open && current ? nameOf(current.saved) : page.name }), { action: { label: t("Undo"), onClick: () => run(undo) } });
+    toast(t("{name} deleted", { name: open && current ? nameOf(current.saved) : page.name }), { action: { label: t("Undo"), onClick: () => void running.current.then(undo).catch(failed) } });
     if (open) await onGone();
     else await load();
   };

@@ -1,10 +1,11 @@
 "use client";
 // What others see of the page before they open it: search results, browser tabs, and chats that show a link to it.
 import { Download } from "lucide-react";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { fileName, save, SendMenu, toast } from "@/kit";
 import { fileBaseName } from "@/lib/export";
+import { calm } from "@/lib/hooks";
 import { isValidEndpoint, letterIcon } from "@/lib/render";
 import { CARD, cardConfig } from "@/lib/render/still";
 import { drawCard, isDrawn } from "@/lib/share";
@@ -54,6 +55,7 @@ function SharePicture() {
   const picture = config.seo.sharePicture;
   const [own, setOwn] = useState(false);
   const [busy, setBusy] = useState(false);
+  const shown = useRef<HTMLDivElement>(null);
   const later = useDeferredValue(config);
   const card = useMemo(() => cardConfig(later), [later]);
   const kind: Share = picture ? (isDrawn(picture) ? "page" : "own") : own ? "own" : "none";
@@ -66,7 +68,12 @@ function SharePicture() {
   };
   const choose = (next: Share) => {
     setOwn(next === "own");
-    if (next === "page") void during(makeCard);
+    if (next === "page")
+      void during(async () => {
+        await makeCard();
+        // It appears below the edge of the panel on most screens.
+        requestAnimationFrame(() => shown.current?.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" }));
+      });
     else if (next !== kind) set({ sharePicture: null });
   };
   return (
@@ -84,7 +91,7 @@ function SharePicture() {
         hint={t("Chats and social networks show it with a link to your page.")}
       />
       {kind === "page" ? (
-        <>
+        <div ref={shown} className="share-picture">
           <Picture config={card} sheet={CARD} />
           <p className="hint">Every download draws it anew, so it always shows the page as it is.</p>
           <div className="row-of-two">
@@ -94,7 +101,7 @@ function SharePicture() {
             </button>
             <SendMenu className="btn" iconSize={18} like={{ name, type: "image/jpeg" }} make={async () => [new File([await drawCard(config)], name, { type: "image/jpeg" })]} />
           </div>
-        </>
+        </div>
       ) : null}
       {kind === "own" ? <PictureField label="Your picture" asset={picture} most={1200} onChange={(sharePicture) => (setOwn(true), set({ sharePicture }))} hint={t("Best at 1200 × 630 pixels.")} /> : null}
       {kind !== "none" && !isValidEndpoint(config.seo.siteUrl) ? (

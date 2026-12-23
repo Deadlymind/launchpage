@@ -214,7 +214,7 @@ export function Workspace({ opening, news, onOpen }: { opening: Opening; news: r
       if (!fix) return;
       if ("change" in fix) edit(fix.change);
       else {
-        open("search");
+        open("search", "seo.sharePicture");
         makeCard().catch(() => toast.error(t("The picture could not be made.")));
       }
     },
@@ -233,7 +233,7 @@ export function Workspace({ opening, news, onOpen }: { opening: Opening; news: r
     },
     [edit, now, undo],
   );
-  const desk = useMemo<Desk>(() => ({ doc, config, texts, edit, part, open, checks, mend, makeCard, photo, measured, keep, drop }), [doc, config, texts, edit, part, open, checks, mend, makeCard, photo, measured, keep, drop]);
+  const desk = useMemo<Desk>(() => ({ doc, config, texts, edit, part, open, checks, mend, makeCard, photo, measured, minute, keep, drop }), [doc, config, texts, edit, part, open, checks, mend, makeCard, photo, measured, minute, keep, drop]);
 
   // Pages
   const go = async (next: string) => {

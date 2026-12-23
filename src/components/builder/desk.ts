@@ -28,6 +28,8 @@ export interface Desk {
   photo: readonly Rgb[] | undefined;
   /** Goes up when the typefaces have arrived and a headline can be measured. */
   measured: number;
+  /** The time, to the minute, for pictures of a page with its countdown. */
+  minute: number;
   /** Puts the page aside as a version, as it is at this moment. */
   keep: (why: Why, name?: string) => Promise<void>;
   /** Takes a section off the page for good, with a way back. */

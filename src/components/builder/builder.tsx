@@ -34,6 +34,7 @@ export function Builder() {
         </div>
         <div className="inspector" />
       </div>
+      <div className="tabs" />
     </div>
   );
 }

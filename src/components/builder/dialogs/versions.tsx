@@ -80,7 +80,7 @@ export function VersionsDialog({ id, onClose }: { id: string; onClose: () => voi
               return (
                 <li key={version.id}>
                   <span className="page-poster">
-                    <Picture config={version.config} sheet={POSTER} />
+                    <Picture config={version.config} sheet={POSTER} now={version.at} />
                   </span>
                   <div>
                     <h3 data-user-content="">
