@@ -293,7 +293,7 @@ test.describe("what is downloaded", () => {
     const pages = names.filter((one) => one.endsWith("index.html"));
     expect(pages).toHaveLength(2);
     const texts = await Promise.all(pages.map((one) => zip.file(one)?.async("string") ?? ""));
-    const headlines = texts.map((html) => (/<h1[^>]*>(.*?)<\/h1>/s.exec(html)?.[1] ?? "").replace(/<[^>]+>/g, ""));
+    const headlines = texts.map((html) => (/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? "").replace(/<[^>]+>/g, ""));
     expect(headlines.sort()).toEqual(["Raincoats for snails", "Umbrellas for goldfish"]);
     expect(names.some((one) => one.endsWith("launchpage-project.json"))).toBe(true);
     // Every file a page asks for is in the ZIP, beside it.

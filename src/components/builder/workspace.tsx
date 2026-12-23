@@ -167,6 +167,7 @@ export function Workspace({ opening, news, onOpen }: { opening: Opening; news: r
   const compact = useMedia("(max-width: 799px)");
   const wide = useMedia("(min-width: 1180px)");
   const { id, doc, name, own, saved, draft, steps, edit, rename, keep, forget, now } = usePage(opening);
+  const { undo } = steps;
   const { config } = doc;
 
   const [chosen, setChosen] = useState(opening.part);

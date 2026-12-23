@@ -144,7 +144,7 @@ export function hostingReadme(config: PageConfig): string {
                 ? t("There is no signup form.")
                 : t("The signup form is left out, because it has no address to send to. Add one in LaunchPage and download the page again.")
         }`,
-        `- ${t("It asks no other site for fonts, pictures or scripts.")}`,
+        `- ${seo.customHead.trim() ? t("It asks no other site for fonts or pictures. What your own head code loads comes on top.") : t("It asks no other site for fonts, pictures or scripts.")}`,
         ...(families.length ? [`- ${t("The typefaces that come with it are open source, under the SIL Open Font License: {names}.", { names: families.join(", ") })}`] : []),
       ].join("\n"),
     ],

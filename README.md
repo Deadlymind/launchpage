@@ -1,142 +1,75 @@
+![The LaunchPage builder with a page for a bakery under construction: its sections on the left, the live page in the middle, the texts on the right, and the check before the launch below](.github/screenshot.jpg)
+
 # LaunchPage
 
-**Live site: [launchpage.deadlymind.com](https://launchpage.deadlymind.com)**
+Make the page people see before the website is there: coming soon, maintenance, product launch, waitlist, domain for sale. Type a name, pick a poster, change what you like, and download a finished website that runs on any web space.
 
-A free visual builder for **coming soon**, **maintenance**, **product launch**, **under construction**, **service unavailable**, **domain for sale** and **waitlist** pages.
+[Open LaunchPage](https://launchpage.deadlymind.com) or look at [the other free tools](https://deadlymind.com/en/loadout).
 
-Design in the browser with a live preview, then export a standalone website (single HTML file or ZIP with HTML, CSS, JS and assets) that works on any static host, without the builder.
+## What it does
 
-- No backend, database, authentication or paid API
-- Projects are stored in the browser (`localStorage`) and can be exported/imported as JSON
-- Exported pages are plain HTML + CSS + a ~3 KB vanilla JS runtime
+- **Eleven pages to start from.** Each has its own typeface, colours, countdown and layout. The home page prints your name on all of them while you type.
+- **A page you edit by clicking on it.** Write on the page itself or in the fields beside it, drag sections into another order, and see it as a computer, a tablet and a phone show it. Undo works for everything.
+- **Headlines that fill the page.** The words are measured and broken into the lines that let them be printed largest, once for a wide page and once for a narrow one.
+- **A check before the launch.** Is there an address behind every link and behind the signup form? Does the date lie ahead? Can all text be read on its background? Are there example texts left? Each point leads to its field, and most can be put right with one click.
+- **More sections.** Features, questions, pictures, people, quotes, prices and free text.
+- **Style shuffle.** Another set of colours, typefaces and layout with every click, and only sets in which all text can be read. Lock what you want to keep.
+- **Two or three headlines to compare.** The ZIP then holds one complete page for each, and the signup form reports which one somebody saw.
+- **A picture for sharing**, made from the page, 1200 by 630 pixels.
+- **Versions.** The builder keeps one with every download and before a template or a file replaces the page, up to 40 for each page.
+- **Downloads.** A ZIP with HTML, CSS, script, pictures, typefaces, a README with steps for seven kinds of hosting and the project file, or one HTML file that holds everything.
 
-## Features
+The interface speaks 20 languages, also from right to left, and the example texts of the pages follow it.
 
-**Editor**
-- 7 page types with sensible defaults (switching updates sample text; Ctrl+Z undoes it)
-- 11 templates: Minimalist, Dark Technology, Corporate, Gradient, Luxury, Startup, Maintenance, Product Launch, Construction, Domain Sale, Status Terminal
-- Brand name and logo upload, headline, eyebrow badge, description
-- Countdown timer with IANA time-zone support, unit labels, expiry behaviour (message / hide / redirect)
-- Status message (info / in progress / warning / resolved) and progress bar
-- Price tag (domain sales), highlights list, up to 4 custom buttons
-- Contact information, 17 social platforms (placement: header, content or footer)
-- Signup form wired to **your** endpoint (Formspree, Getform, Basin, Web3Forms, your API…)
-- Footer text with live `{year}`, footer links, optional credit
-- Layouts (centered, left, split, card), surface styles (glass, solid, outline, none), corner radius
-- Backgrounds: solid, linear/radial gradient, uploaded image with overlay and blur
-- Animated backgrounds (pure CSS, reduced-motion aware): aurora, gradient flow, retro grid, starfield, bubbles, waves
-- Colors (text, muted, accent, accent text, surface) and quick palettes
-- 27 curated Google Fonts + upload your own `.woff2/.woff/.ttf/.otf`
-- SEO title & description with search snippet preview, canonical URL, language, `noindex`, Open Graph/Twitter tags, favicon upload (auto-generated letter icon otherwise), theme color, custom `<head>` code
-- Undo/redo (Ctrl+Z / Ctrl+Shift+Z), autosave, multiple projects, Ctrl+S
-- Light and dark editor themes
+### What is in a finished page
 
-**Preview**
-- Live preview in a sandboxed iframe — rendered by the same code as the export
-- Desktop, tablet (820×1180) and mobile (390×844) frames
-- Full-screen preview and "open in new tab"
-- Countdown simulation: last minute, last 10 seconds, after it ends, replay
+Plain HTML and CSS with a script of about 3 KB for the countdown and the form. It asks no other site for anything: typefaces are included, with only the alphabets the text needs.
 
-**Export**
-- Download a single self-contained HTML file (CSS/JS inline, assets as data URLs)
-- Download a ZIP: `index.html`, `assets/css/styles.css`, `assets/js/main.js`, uploaded images and fonts, favicon, `robots.txt`, a deploy `README.md` and `launchpage-project.json`
-- Copy the generated HTML / view code
-- Export and import project configuration (JSON)
+- The countdown target is stored in UTC, so every visitor counts down to the same moment, whatever clock they have.
+- The signup form sends to your own address, such as Formspree, Getform, Basin, Web3Forms or an API. It says thank you only after that address has answered with success. Without an address the form is left out of the download, because a form that sends nowhere would be a lie.
+- For maintenance and outages the README holds the lines for Nginx and Apache that answer with status 503.
 
-### Honest signup forms
+## Two designs
 
-LaunchPage never pretends to collect emails:
+Two designs of this app live at the same address: the classic one, which visitors see first, and this new one. The button in the header changes between them, and a cookie remembers the choice. The branch `new-design` holds the finished state of the new design, [`main`](https://github.com/Deadlymind/launchpage/tree/main) the classic one. `.github/workflows/publish.yml` on `main` builds both and publishes them together, and `src/design/` explains how the change works.
 
-- The form only appears in an export when a valid `http(s)` endpoint is configured. Without one it is hidden (or, if you choose, replaced by a `mailto:` button using your contact email).
-- **Inline mode** submits with `fetch` and shows the success message only after the endpoint answers with a 2xx status; errors and network failures show the error message.
-- **Classic post mode** does a normal form submission for endpoints that don't support CORS.
-- Body format: URL-encoded (default) or JSON. A `_gotcha` honeypot field is included.
+A page that the classic design has saved opens here as well, as a copy. The classic design keeps its own.
 
-### Countdown accuracy
+## How it is built
 
-The target is picked as wall-clock time in a chosen time zone, converted to an absolute UTC instant at export time and stored as `data-target="2027-01-01T05:00:00.000Z"`. Every visitor counts down to the same moment, whatever their own time zone, and the timer keeps working on any host.
+A static Next.js site without a server. The interesting parts have no framework in them:
 
-## Tech stack
-
-Next.js (App Router, TypeScript) · Tailwind CSS v4 · shadcn/ui (Base UI) · Lucide icons · JSZip · next-themes · localStorage
-
-## Getting started
-
-Requirements: Node.js 20.9+ (tested with Node 22).
-
-```bash
-npm install
-npm run dev        # http://localhost:3000
-```
-
-| Script | What it does |
+| Folder | What is in it |
 | --- | --- |
-| `npm run dev` | Development server |
-| `npm run build` | Production build (also type-checks) |
-| `npm start` | Serve the production build |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | `tsc --noEmit` |
+| `src/lib/render` | Turns a page into HTML, CSS and a script. The builder, the posters on the home page, the three widths, the picture for sharing and the download all use this one renderer |
+| `src/lib/render/fit.ts` | Breaks a headline into the lines that let it be largest |
+| `src/lib/checks.ts`, `legibility.ts` | The check before the launch, and the colours that can be read on any ground |
+| `src/lib/shuffle.ts`, `templates.ts`, `blocks.ts` | Styles, the eleven templates and the sections |
+| `src/lib/export.ts`, `hosting.ts`, `font-files.ts` | The ZIP, the single file, the steps for hosting, and the font files a page needs |
+| `src/lib/projects.ts` | Pages and versions in the browser's storage, and what is taken over from the classic design |
+| `src/components/builder` | The workspace. The page in it runs in a sandboxed frame that cannot reach the app |
+| `src/kit` | Undo, drafts, shortcuts and file handling shared with the other tools |
 
-Optional environment variable: `NEXT_PUBLIC_SITE_URL` — the public URL of your LaunchPage deployment, used for canonical URLs, `sitemap.xml` and `robots.txt` (defaults to `http://localhost:3000`).
+## Working on it
 
-### Deploying the builder itself
+Use Node.js 26 and npm 11 or newer.
 
-Every route is prerendered as static content and there are no API routes, so the builder deploys anywhere Next.js runs: Vercel (`npx vercel`), Netlify, Cloudflare, or `npm run build && npm start` on your own server. Set `NEXT_PUBLIC_SITE_URL` to your domain.
-
-## Project structure
-
-```
-src/
-  app/
-    page.tsx               SEO landing page (JSON-LD, FAQ)
-    builder/page.tsx       Editor route
-    templates/page.tsx     Template gallery
-    sitemap.ts, robots.ts  SEO
-  components/
-    builder/               Workspace, panels, dialogs, editor state (undo/redo)
-    preview/               Scaled, double-buffered preview iframe + thumbnails
-    site/                  Landing page header/footer and galleries
-    ui/                    shadcn/ui components
-  lib/
-    types.ts               PageConfig — the whole project is one JSON document
-    defaults.ts            Defaults, page-type presets, import validation
-    templates.ts           Template definitions
-    render/                Page renderer (HTML, CSS generator, vanilla runtime)
-    export.ts              HTML / ZIP / JSON export, clipboard
-    deploy-readme.ts       README bundled into each ZIP
-    storage.ts             localStorage projects
-    timezone.ts            Time-zone aware date → UTC conversion
-    assets.ts              Image downscaling and font uploads
+```sh
+npm ci
+npm run dev         # http://localhost:3000
+npm run lint
+npm run typecheck
+npm test            # unit tests
+npm run build       # writes the site to out/
+npm run e2e         # the built site in a browser
 ```
 
-The renderer (`src/lib/render`) is framework-free: the preview, thumbnails and all export formats call the same `renderSite(config, { target: "inline" | "zip" })` function, so what you see is exactly what you ship.
+Serve `out/` at the root of a domain. A push to `main` builds both designs, tries them in a browser and publishes them.
 
-## Deploying an exported page
+## Privacy
 
-Every ZIP contains a tailored `README.md`. In short — upload **the contents** of the unzipped folder so that `index.html` is at the web root:
+Pages are written, checked and packed in the browser. There is no upload, no account and no analytics. Your pages are kept in the browser's storage and can be cleared on the privacy page. The one cookie there is remembers the design if you change it.
 
-| Host | How |
-| --- | --- |
-| Netlify | Drag the folder onto https://app.netlify.com/drop |
-| Vercel | Run `npx vercel deploy --prod` in the folder (framework "Other", no build command) |
-| Cloudflare Pages | Workers & Pages → Create → Pages → Upload assets |
-| GitHub Pages | Push the files to a repo → Settings → Pages → Deploy from branch |
-| cPanel / shared hosting | Upload into `public_html/` via File Manager or FTP |
-| Amazon S3 | Static website hosting, index document `index.html` |
-| Nginx / Apache | Copy into the document root |
+## Licence
 
-The single-file HTML export works the same way: rename it to `index.html` and upload it.
-
-**Maintenance / outage pages:** static hosts return HTTP 200. For real downtime, serve the page with `503 Service Unavailable` and a `Retry-After` header so search engines keep your rankings. The ZIP README contains ready-made Nginx and Apache snippets. Turning on *Hide from search engines* adds `noindex` and a blocking `robots.txt`.
-
-**Fonts:** Google Fonts are loaded from Google's CDN; uploaded fonts are bundled locally. Choose a *System* font for pages with zero external requests.
-
-## Notes & limits
-
-- Browser storage is about 5 MB per site. Large images are automatically downscaled (logo 800 px, background 2400 px) and compressed; the Projects dialog shows usage. Export project JSON files for backups.
-- Custom `<head>` code runs in the exported page and inside the sandboxed preview iframe (which cannot access the editor's storage).
-- Uploaded fonts are bundled with your site — make sure their license allows web embedding.
-
-## License
-
-MIT
+MIT. The typefaces are open source under the SIL Open Font License, and most icons come from [Lucide](https://lucide.dev) (ISC).

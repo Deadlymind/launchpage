@@ -235,6 +235,8 @@ describe("hosting", () => {
     expect(text).toContain("SIL Open Font License: Inter.");
     expect(hostingReadme(doc("status").config)).toContain("ErrorDocument 503");
     expect(text).not.toMatch(/undefined|\[object/);
+    expect(text).toContain("It asks no other site for fonts, pictures or scripts.");
+    expect(hostingReadme({ ...config, seo: { ...config.seo, customHead: "<script src=\"https://counter.test/a.js\"></script>" } })).toContain("What your own head code loads comes on top.");
   });
 });
 
