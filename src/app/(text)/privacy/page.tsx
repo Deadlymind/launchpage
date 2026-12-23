@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SavedWork } from "@/components/site/saved-work";
+import { DesignNote } from "@/design/DesignSwitch";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -7,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy/" },
 };
 
-const sections: { title: string; body: string[] }[] = [
+const sections: { title: string; body: string[]; cookie?: boolean }[] = [
   {
     title: "What happens to your page",
     body: [
@@ -18,7 +19,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "What stays in this browser",
     body: [
-      "Your browser keeps your pages and their earlier versions on this device, so that closing the tab loses nothing. It also remembers your language and your theme.",
+      "Your browser keeps your pages and their earlier versions on this device, so that closing the tab loses nothing. It also remembers your language and your theme. Pages you made in the classic design are copied into this one, and both keep their own.",
       "Only this browser on this device can read them. They stay until you delete them, clear them here, or delete the site data in your browser settings.",
     ],
   },
@@ -37,8 +38,9 @@ const sections: { title: string; body: string[] }[] = [
     title: "What the web server sees",
     body: [
       "The site is a set of ordinary files. Like any website, the hosting provider may keep standard access logs, such as IP address, browser type and time of request, for security and reliability. They never contain your pages or anything you type.",
-      "There are no analytics, no advertising and no tracking scripts, and no cookies are set for them. Fonts come from this site.",
+      "There are no analytics, no advertising, no tracking scripts and no cookies for any of them. Fonts come from this site.",
     ],
+    cookie: true,
   },
   {
     title: "Checking it yourself",
@@ -58,15 +60,16 @@ export default function PrivacyPage() {
           <SavedWork />
         </div>
         <div>
-          {sections.map(({ title, body }) => (
+          {sections.map(({ title, body, cookie }) => (
             <section key={title}>
               <h2>{title}</h2>
               {body.map((text) => (
                 <p key={text}>{text}</p>
               ))}
+              {cookie ? <DesignNote /> : null}
             </section>
           ))}
-          <p className="quiet">Last updated on 22 December 2026. If this policy changes, the new version appears on this page with a new date.</p>
+          <p className="quiet">Last updated on 23 December 2026. If this policy changes, the new version appears on this page with a new date.</p>
         </div>
       </div>
     </>

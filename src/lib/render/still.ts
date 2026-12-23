@@ -32,6 +32,8 @@ export function forSheet(css: string, root = ":host"): string {
 export interface StillOptions extends Sheet {
   measure?: Measure;
   now?: number;
+  /** Rules that come last, for a picture of only one part. */
+  css?: string;
 }
 
 /** Markup and rules of a still page, to be put into a shadow root. The sheet is scaled by `--lp-scale` of the element around it. */
@@ -40,7 +42,7 @@ export function renderStill(config: PageConfig, options: StillOptions): string {
   return `<style>${forSheet(drawn.css)}
 :host{display:block;position:relative;overflow:hidden}
 .lp-sheet{position:absolute;top:0;left:0;width:${options.width}px;height:${options.height}px;overflow:hidden;container:sheet/size;transform:scale(var(--lp-scale,1));transform-origin:0 0;pointer-events:none}
-*,*::before,*::after{animation:none!important;transition:none!important}</style><div class="lp-sheet"><div class="lp-body" lang="${esc(drawn.lang)}" dir="${drawn.dir}">${drawn.html}</div></div>`;
+*,*::before,*::after{animation:none!important;transition:none!important}${options.css ?? ""}</style><div class="lp-sheet"><div class="lp-body" lang="${esc(drawn.lang)}" dir="${drawn.dir}">${drawn.html}</div></div>`;
 }
 
 /** Puts another name into a still page that is already on screen, without drawing the rest again. */

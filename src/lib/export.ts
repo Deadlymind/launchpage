@@ -1,9 +1,9 @@
 // Everything a page can be saved as.
 import { fontFiles } from "./font-files";
 import { hostingReadme } from "./hosting";
-import { fontNeeds, renderSite, type RenderResult } from "./render";
+import { fontNeeds, type RenderOptions, renderSite, type RenderResult } from "./render";
 import { slug } from "./render/urls";
-import { measureWith, fontsReady, installCustomFonts } from "./share";
+import { fontsReady, installCustomFonts, isDrawn, measureWith, shareAsset } from "./share";
 import { HEADLINE_IDS, type HeadlineId, type PageConfig } from "./types";
 
 export const fileBaseName = (config: PageConfig): string => slug(config.brand.name, "launchpage");
@@ -20,14 +20,22 @@ export function withHeadline(config: PageConfig, id: HeadlineId): PageConfig {
 export const headlinesOf = (config: PageConfig): HeadlineId[] => HEADLINE_IDS.filter((id) => config.headlines.some((one) => one.id === id && one.text.trim()));
 
 /** The finished page with its fonts. The letters are measured with them, so that the headline fits exactly. */
-export async function finish(config: PageConfig, target: "inline" | "zip"): Promise<RenderResult> {
+export async function finish(config: PageConfig, target: "inline" | "zip", preview?: RenderOptions["preview"]): Promise<RenderResult> {
   await installCustomFonts(config);
   await fontsReady(config, config.content.headline);
   const measure = measureWith(config);
   // Which letters occur is only known once the page is drawn.
   const text = renderSite(config, { target: "inline", measure }).html;
   const fonts = await fontFiles(fontNeeds(config), text);
-  return renderSite(config, { target, measure, fonts });
+  return renderSite(config, { target, measure, fonts, preview });
+}
+
+/** The page with a picture for sharing that shows it as it is now. */
+export async function withFreshCard(config: PageConfig): Promise<PageConfig> {
+  if (!isDrawn(config.seo.sharePicture)) return config;
+  // A browser that cannot draw one keeps the one it has.
+  const sharePicture = await shareAsset(config).catch(() => config.seo.sharePicture);
+  return { ...config, seo: { ...config.seo, sharePicture } };
 }
 
 export const standaloneHtml = async (config: PageConfig): Promise<string> => (await finish(config, "inline")).html;
@@ -52,7 +60,7 @@ export async function buildZip(config: PageConfig): Promise<Blob> {
   const versions = headlinesOf(config);
   const folders: { folder: string; page: PageConfig }[] = versions.length > 1 ? versions.map((id) => ({ folder: `version-${id}/`, page: withHeadline(config, id) })) : [{ folder: "", page: config }];
   for (const { folder, page } of folders) {
-    const site = await finish(page, "zip");
+    const site = await finish(await withFreshCard(page), "zip");
     zip.file(`${folder}index.html`, site.html);
     zip.file(`${folder}assets/css/styles.css`, site.css);
     if (site.js) zip.file(`${folder}assets/js/main.js`, site.js);

@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
-import { calm, useFonts } from "@/lib/hooks";
+import { calm } from "@/lib/hooks";
+import { useTypefaces } from "@/lib/hooks-page";
 import { POSTER, renameStill, renderStill } from "@/lib/render/still";
-import { fontsReady, measureWith } from "@/lib/share";
+import { measureWith } from "@/lib/share";
 import { handStart } from "@/lib/start";
 import { getTemplate, TEMPLATES } from "@/lib/templates";
 import { useLocale } from "@/use-locale";
@@ -28,7 +29,7 @@ const HANGING = ["minimalist", "status", "product-launch", "luxury", "dark-tech"
 
 export function Wall({ pages, typed, onType, date, onDate, target, front, onFront }: Props) {
   const lang = useLocale();
-  const fonts = useFonts();
+  const fonts = useTypefaces(useMemo(() => pages.map(({ doc }) => doc.config), [pages]));
   const list = useRef<HTMLOListElement>(null);
   const [slots, setSlots] = useState<readonly string[]>(HANGING);
   /** Where the two posters that change places were a moment ago. */
@@ -53,11 +54,6 @@ export function Wall({ pages, typed, onType, date, onDate, target, front, onFron
       if (root) renameStill(root, doc.config, fonts ? measureWith(doc.config) : undefined);
     }
   }, [pages, stills, fonts]);
-
-  // The stylesheet only asks for a font when it is needed, so ask for the letters of the headlines as well.
-  useEffect(() => {
-    for (const { doc } of pages) void fontsReady(doc.config, doc.config.content.headline);
-  }, [pages]);
 
   const pick = (id: string, byKey: boolean) => {
     leaving.current.clear();

@@ -1,11 +1,11 @@
 // Where the pages live on this device: one draft for each page, a list of them,
 // and the versions that were put aside. Drafts are written by the kit
 // (useDraft); this file knows their names and everything around them.
-import { asideOf, readKey, removeKeys, writeKeys } from "@/kit";
+import { asideOf, fromClassic, readKey, removeKeys, writeKeys } from "@/kit";
 import { t } from "@/i18n";
 import { uid } from "./ids";
 import { normalizeConfig } from "./normalize";
-import { type Doc, readOldSamples, type Samples } from "./samples";
+import { type Doc, readOldSamples, withTexts } from "./samples";
 import type { Asset, PageConfig } from "./types";
 
 /** What is stored of a page. */
@@ -20,6 +20,8 @@ export interface PageMeta {
   at: number;
   /** Letters it takes up, which is near enough to bytes. */
   size: number;
+  /** The page of the classic design it was taken from. As long as `at` is the same as above, nobody has changed it here. */
+  classic?: { id: string; at: number };
 }
 
 const LIST = "launchpage.pages";
@@ -42,7 +44,10 @@ export const listPages = async (): Promise<PageMeta[]> => (await readList()).sor
 
 /** Notes in the list what a page is called now and when it was last changed. */
 export function notePage(meta: PageMeta): Promise<void> {
-  return inTurn(async () => writeKeys([[LIST, [meta, ...(await readList()).filter((one) => one.id !== meta.id)]]]));
+  return inTurn(async () => {
+    const list = await readList();
+    await writeKeys([[LIST, [{ ...list.find((one) => one.id === meta.id), ...meta }, ...list.filter((one) => one.id !== meta.id)]]]);
+  });
 }
 
 export const lastPage = (): string | null => {
@@ -77,6 +82,17 @@ export function readSaved(value: unknown): Saved | null {
 
 export async function readPage(id: string): Promise<Saved | null> {
   return readSaved((await readKey<Record_>(draftKey(id)))?.value);
+}
+
+/**
+ * Reads a page to open it. When the browser was closed a moment after a change, the page was stored but the list
+ * not: then the list learns now that there is this page, or what it is called.
+ */
+export async function openPage(id: string): Promise<Saved | null> {
+  const record = await readKey<Record_>(draftKey(id));
+  const saved = readSaved(record?.value);
+  if (saved && (await readList()).find((one) => one.id === id)?.name !== nameOf(saved)) await notePage({ id, name: nameOf(saved), at: record?.at ?? Date.now(), size: sizeOf(saved) });
+  return saved;
 }
 
 export const sizeOf = (value: unknown): number => JSON.stringify(value).length;
@@ -199,6 +215,15 @@ export function addVersion(id: string, doc: Doc, why: Why, name = ""): Promise<V
   });
 }
 
+/** Puts a version that was deleted back where it was. */
+export function returnVersion(id: string, version: Version): Promise<Version[]> {
+  return inTurn(async () => {
+    const next = [version, ...(await readVersions(id)).filter((one) => one.id !== version.id)].sort((a, b) => b.at - a.at);
+    await writeKeys([[versionsKey(id), packVersions(next)]]);
+    return next;
+  });
+}
+
 export function removeVersion(id: string, version: string): Promise<Version[]> {
   return inTurn(async () => {
     const next = (await readVersions(id)).filter((one) => one.id !== version);
@@ -207,67 +232,106 @@ export function removeVersion(id: string, version: string): Promise<Version[]> {
   });
 }
 
-// What earlier versions of the app stored
+// Pages of the classic design. It keeps them in localStorage, under names of its own.
+// They belong to it: they are read here, and nothing in this file but `clearSavedWork`
+// ever changes them.
 
-const OLD = "launchpage:";
+const CLASSIC = "launchpage:";
+const taken = "pages";
 
-/** One page as localStorage held it, or null when it cannot be read. */
-export function readOldPage(raw: string | null, samples: string | null, name: unknown): Saved | null {
+/** One page as the classic design holds it, or null when it cannot be read. */
+export function readClassicPage(raw: string | null, samples: string | null, name: unknown): Saved | null {
   if (!raw) return null;
   try {
     const config = normalizeConfig(JSON.parse(raw));
-    return { name: typeof name === "string" && name.trim() ? name : null, config, samples: readOldSamples(config, samples) as Samples };
+    return { name: typeof name === "string" && name.trim() ? name : null, config, samples: readOldSamples(config, samples) };
   } catch {
     return null;
   }
 }
 
-/**
- * Moves the pages of earlier versions from localStorage to where they live now.
- * An old entry goes only after its page has been read back from the new place.
- * Answers how many were moved.
- */
-export async function moveOldPages(): Promise<number> {
-  let keys: string[];
+interface ClassicPage {
+  id: string;
+  at: number;
+  saved: Saved;
+}
+
+const classicKeys = (): string[] => {
   try {
-    keys = Object.keys(localStorage).filter((key) => key.startsWith(`${OLD}project:`));
+    return Object.keys(localStorage).filter((key) => key.startsWith(CLASSIC));
   } catch {
-    return 0;
+    return [];
   }
-  if (!keys.length) return 0;
-  let index: { id?: string; name?: string; updatedAt?: number }[] = [];
+};
+
+/** How many pages the classic design has stored, whether this one can read them or not. */
+export const classicCount = (): number => classicKeys().filter((key) => key.startsWith(`${CLASSIC}project:`)).length;
+
+function classicPages(): ClassicPage[] {
+  const keys = classicKeys().filter((key) => key.startsWith(`${CLASSIC}project:`));
+  if (!keys.length) return [];
+  let index: { id?: unknown; name?: unknown; updatedAt?: unknown }[] = [];
   try {
-    const list: unknown = JSON.parse(localStorage.getItem(`${OLD}projects`) ?? "[]");
+    const list: unknown = JSON.parse(localStorage.getItem(`${CLASSIC}projects`) ?? "[]");
     if (Array.isArray(list)) index = list.filter((one) => typeof one === "object" && one !== null);
   } catch {
     // The pages themselves still count.
   }
-  let moved = 0;
-  for (const key of keys) {
-    const id = key.slice(`${OLD}project:`.length);
+  return keys.flatMap((key) => {
+    const id = key.slice(`${CLASSIC}project:`.length);
     const known = index.find((one) => one.id === id);
-    const saved = readOldPage(localStorage.getItem(key), localStorage.getItem(`${OLD}samples:${id}`), known?.name);
-    // What cannot be read stays where it is.
-    if (!saved) continue;
-    if (!(await readPage(id))) await writePage(id, saved, Number(known?.updatedAt) || Date.now());
-    if (!(await readPage(id))) continue;
-    localStorage.removeItem(key);
-    localStorage.removeItem(`${OLD}samples:${id}`);
-    moved += 1;
-  }
-  const last = localStorage.getItem(`${OLD}last`);
-  if (last && !lastPage()) setLastPage(last);
-  if (!Object.keys(localStorage).some((key) => key.startsWith(`${OLD}project:`))) {
-    localStorage.removeItem(`${OLD}projects`);
-    localStorage.removeItem(`${OLD}last`);
-  }
-  return moved;
+    const saved = readClassicPage(localStorage.getItem(key), localStorage.getItem(`${CLASSIC}samples:${id}`), known?.name);
+    return saved ? [{ id, at: Number(known?.updatedAt) || Date.now(), saved }] : [];
+  });
 }
 
-/** Removes everything this app has stored on the device. */
+/**
+ * What makes a page another one. The classic design stores a page again on every visit, and its samples in the
+ * language of the moment. So samples count by their English text, and entries without their ids.
+ */
+const contentOf = ({ id, saved: { config, samples } }: ClassicPage): string => id + JSON.stringify(withTexts(config, samples), (key, value: unknown) => (key === "id" ? undefined : value));
+
+/** The page that was open last in the classic design, as this design knows it. */
+export async function classicLast(): Promise<PageMeta | undefined> {
+  let id: string | null = null;
+  try {
+    id = localStorage.getItem(`${CLASSIC}last`);
+  } catch {
+    // Then there is none.
+  }
+  return id === null ? undefined : (await listPages()).find((one) => one.classic?.id === id);
+}
+
+/**
+ * Takes over what was made or changed in the classic design since the last look. A page that nobody has changed here
+ * follows the one over there. One that was changed on both sides stays in both versions. Answers what is new.
+ */
+export function takeClassic(): Promise<PageMeta[]> {
+  return inTurn(async () => {
+    const seen = fromClassic(taken, classicPages(), contentOf);
+    if (!seen.news.length) return [];
+    let list = await readList();
+    const entries: [string, unknown][] = [];
+    const fresh: PageMeta[] = [];
+    for (const { id: from, at, saved } of seen.news) {
+      const follows = list.find((one) => one.classic?.id === from && one.classic.at === one.at);
+      const id = follows?.id ?? (list.some((one) => one.id === from) ? newPageId() : from);
+      const meta: PageMeta = { id, name: nameOf(saved), at, size: sizeOf(saved), classic: { id: from, at } };
+      entries.push([draftKey(id), { version: 1, at, value: saved }]);
+      list = [meta, ...list.filter((one) => one.id !== id)];
+      fresh.push(meta);
+    }
+    await writeKeys([...entries, [LIST, list]]);
+    seen.taken();
+    return fresh.sort((a, b) => b.at - a.at);
+  });
+}
+
+/** Removes everything this app has stored on the device, in both designs. */
 export async function clearSavedWork(): Promise<void> {
   const last = lastPage();
   const ids = new Set([...(await readList()).map(({ id }) => id), ...(last ? [last] : [])]);
   await removeKeys([LIST, ...[...ids].flatMap((id) => [draftKey(id), asideOf(draftKey(id)), versionsKey(id)])]);
-  for (const key of Object.keys(localStorage)) if (key.startsWith(OLD) || key.startsWith("launchpage.")) localStorage.removeItem(key);
+  for (const key of Object.keys(localStorage)) if (key.startsWith(CLASSIC) || key.startsWith("launchpage.")) localStorage.removeItem(key);
+  fromClassic(taken, []).taken();
 }

@@ -114,6 +114,9 @@ export async function drawCard(config: PageConfig): Promise<Blob> {
   }
 }
 
+/** The card belongs to the page: it is drawn anew with every download. A picture that somebody chose is left alone. */
+export const isDrawn = (asset: Asset | null): boolean => asset?.id.startsWith("card_") ?? false;
+
 /** The card as a file of the page. */
 export async function shareAsset(config: PageConfig): Promise<Asset> {
   const blob = await drawCard(config);
@@ -123,5 +126,5 @@ export async function shareAsset(config: PageConfig): Promise<Asset> {
     reader.onerror = () => reject(reader.error ?? new Error("The picture could not be read."));
     reader.readAsDataURL(blob);
   });
-  return { id: uid("img"), name: "share.jpg", mime: "image/jpeg", dataUrl };
+  return { id: uid("card"), name: "share.jpg", mime: "image/jpeg", dataUrl };
 }

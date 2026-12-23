@@ -311,3 +311,33 @@ export function docFromTemplate(id: string, options: { name?: string; now?: numb
   const countdown = { ...config.countdown, ...template.countdown, ...(options.target ? { target: options.target } : {}) };
   return localize({ config: { ...config, countdown }, samples: { ...BASE_TEXTS, ...doc.samples, ...(options.name?.trim() ? {} : { "brand.name": template.brand }) } });
 }
+
+/**
+ * This page in the design of a template. With `everything` it gets the template's sample texts as well. What somebody
+ * brought along, linked to or set up stays in both cases.
+ */
+export function dressedAs(doc: Doc, template: Template, everything: boolean): Doc {
+  if (!everything) return { ...doc, config: applyTemplateDesign(doc.config, template) };
+  const own = doc.config;
+  const { config, samples } = docFromTemplate(template.id, { name: doc.samples["brand.name"] ? "" : own.brand.name });
+  const { endpoint, encoding, submitMode, emailField, nameField, includeName, fallback } = own.form;
+  const { target, timezone, onExpire, redirectUrl } = own.countdown;
+  const linked = own.buttons.some((one) => one.url.trim() && !doc.samples[`url.${one.id}`]);
+  return {
+    samples,
+    config: {
+      ...config,
+      brand: { ...own.brand, name: config.brand.name },
+      form: { ...config.form, endpoint, encoding, submitMode, emailField, nameField, includeName, fallback },
+      countdown: { ...config.countdown, target, timezone, onExpire, redirectUrl },
+      contact: own.contact.email.trim() || own.contact.phone.trim() || own.contact.address.trim() ? own.contact : config.contact,
+      buttons: linked ? own.buttons : config.buttons,
+      footer: { ...config.footer, links: own.footer.links },
+      socials: own.socials,
+      socialPlacement: own.socialPlacement,
+      blocks: own.blocks,
+      seo: { ...own.seo, title: config.seo.title, description: config.seo.description, noindex: config.seo.noindex, themeColor: config.seo.themeColor },
+      design: { ...config.design, customFonts: own.design.customFonts, background: { ...config.design.background, image: own.design.background.image } },
+    },
+  };
+}

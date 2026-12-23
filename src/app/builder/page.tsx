@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Builder } from "@/components/builder/builder";
 import { SiteHeader, SkipLink } from "@/components/site/site-header";
+import "@/styles/builder.css";
 
 export const metadata: Metadata = {
   title: "Page builder",
@@ -9,14 +11,15 @@ export const metadata: Metadata = {
 
 export default function BuilderPage() {
   return (
-    <>
+    <div className="builder">
       <SkipLink />
       <div className="on-wall">
         <SiteHeader />
       </div>
       <main id="main">
-        <h1>Page builder</h1>
+        <h1 className="unseen">Page builder</h1>
+        <Builder />
       </main>
-    </>
+    </div>
   );
 }

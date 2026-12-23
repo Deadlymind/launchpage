@@ -9,7 +9,7 @@ export interface RuntimeNeeds {
   countdown: boolean;
   form: boolean;
   year: boolean;
-  /** In the app: the clock can be moved, and nothing leaves the page. */
+  /** In the app: the clock can be moved, and the page never leads away from itself. A form that answers on the page can be tried out. */
   preview: boolean;
 }
 

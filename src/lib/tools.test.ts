@@ -4,15 +4,16 @@ import { runChecks, visibleSamples } from "./checks";
 import { oldConfig, oldSamples } from "./fixtures/old-project";
 import { hostingReadme, hostsFor } from "./hosting";
 import { coverFor, extremes, legible, pairsOf } from "./legibility";
-import { addVersion, clearSavedWork, draftKey, fingerprint, listPages, moveOldPages, notePage, packVersions, readPage, readVersions, removePage, thinned, unpackVersions, type Version, writePage } from "./projects";
+import { addVersion, classicCount, classicLast, clearSavedWork, draftKey, fingerprint, listPages, notePage, packVersions, readPage, readVersions, removePage, takeClassic, thinned, unpackVersions, type Version, writePage } from "./projects";
 import { editDoc } from "./samples";
 import { applyPalette, NO_LOCKS, PALETTES, shuffle } from "./shuffle";
-import { docFromTemplate, TEMPLATES } from "./templates";
+import { docFromTemplate, dressedAs, getTemplate, TEMPLATES } from "./templates";
 import type { PageConfig } from "./types";
 
 // The shelf of the kit is IndexedDB, which Node does not have. A map stands in for it here; the browser tests use the real one.
 const shelf = vi.hoisted(() => new Map<string, unknown>());
-vi.mock("@/kit", () => ({
+vi.mock("@/kit", async () => ({
+  fromClassic: (await import("@/kit/classic")).fromClassic,
   asideOf: (name: string) => `${name}~other`,
   readKey: async (key: string) => shelf.get(key),
   writeKeys: async (entries: [string, unknown][]) => {
@@ -27,6 +28,42 @@ const now = Date.UTC(2031, 0, 1);
 const doc = (id = "minimalist") => docFromTemplate(id, { target: "2031-05-04T09:00" });
 const check = (config: PageConfig, samples = {}) => new Map(runChecks({ config, samples }, { now }).map((one) => [one.id, one]));
 const patched = (change: (config: PageConfig) => PageConfig) => change(doc().config);
+
+describe("another template for a page", () => {
+  const start = doc("minimalist");
+  const mine = editDoc(start, (config) => ({
+    ...config,
+    brand: { ...config.brand, name: "Tea & Thunder", logo: { id: "img_1", name: "cup.svg", mime: "image/svg+xml", dataUrl: "data:image/svg+xml,cup" } },
+    content: { ...config.content, headline: "Steeped for three years" },
+    form: { ...config.form, endpoint: "https://forms.test/1" },
+    contact: { ...config.contact, email: "kettle@tea.test" },
+    countdown: { ...config.countdown, target: "2031-06-07T08:00", timezone: "Asia/Tokyo" },
+    buttons: [{ id: "b1", label: "Read on", url: "https://tea.test/", style: "primary", newTab: false }],
+    socials: [{ id: "s1", platform: "github", url: "https://github.com/tea" }],
+    blocks: [newBlock("quote").block],
+  }));
+
+  it("changes only the look, unless it is asked for the texts too", () => {
+    const plain = dressedAs(mine, getTemplate("status"), false);
+    expect(plain.config.content).toEqual(mine.config.content);
+    expect(plain.config.design.headingFont).toBe(getTemplate("status").design.headingFont);
+    expect(plain.config.templateId).toBe("status");
+  });
+
+  it("keeps what somebody brought along, linked to or set up", () => {
+    const { config, samples } = dressedAs(mine, getTemplate("status"), true);
+    expect(config.content.headline).not.toBe("Steeped for three years");
+    expect(samples["content.headline"] ?? "").not.toBe("");
+    expect(config.brand).toMatchObject({ name: "Tea & Thunder", logo: { id: "img_1" } });
+    expect(samples["brand.name"]).toBe(undefined);
+    expect(config.form.endpoint).toBe("https://forms.test/1");
+    expect(config.contact.email).toBe("kettle@tea.test");
+    expect(config.countdown).toMatchObject({ target: "2031-06-07T08:00", timezone: "Asia/Tokyo" });
+    expect(config.buttons).toEqual(mine.config.buttons);
+    expect(config.socials).toEqual(mine.config.socials);
+    expect(config.blocks).toEqual(mine.config.blocks);
+  });
+});
 
 describe("ready for launch", () => {
   it("stops at a form without an address and offers a way out", () => {
@@ -173,31 +210,70 @@ describe("pages on this device", () => {
     vi.stubGlobal("navigator", {});
   });
 
-  const old = () => {
-    local.set("launchpage:projects", JSON.stringify([{ id: "proj_1", name: "Tea", updatedAt: 1_700_000_000_000, templateId: "startup" }, { id: "proj_2", name: "Broken", updatedAt: 1, templateId: "x" }]));
-    local.set("launchpage:project:proj_1", JSON.stringify(oldConfig));
-    local.set("launchpage:samples:proj_1", JSON.stringify(oldSamples));
+  /** Two pages as the classic design stores them, one of them damaged. */
+  const classic = (config: object = oldConfig, samples: unknown = oldSamples, at = 1_700_000_000_000) => {
+    local.set("launchpage:projects", JSON.stringify([{ id: "proj_1", name: "Tea", updatedAt: at, templateId: "startup" }, { id: "proj_2", name: "Broken", updatedAt: 1, templateId: "x" }]));
+    local.set("launchpage:project:proj_1", JSON.stringify(config));
+    local.set("launchpage:samples:proj_1", JSON.stringify(samples));
     local.set("launchpage:project:proj_2", "{not json");
     local.set("launchpage:last", "proj_1");
   };
+  const theirs = () => JSON.stringify([...local].filter(([key]) => key.startsWith("launchpage:")));
+  const headline = (text: string) => ({ ...oldConfig, content: { ...oldConfig.content, headline: text } });
 
-  it("moves the pages of the first version, and leaves what it cannot read", async () => {
-    old();
-    expect(await moveOldPages()).toBe(1);
-    const saved = await readPage("proj_1");
-    expect(saved).toMatchObject({ name: "Tea", config: oldConfig, samples: { "content.eyebrow": "Early access" } });
+  it("takes over the pages of the classic design and leaves them as they are", async () => {
+    classic();
+    const before = theirs();
+    expect((await takeClassic()).map((one) => one.id)).toEqual(["proj_1"]);
+    expect(await readPage("proj_1")).toMatchObject({ name: "Tea", config: oldConfig, samples: { "content.eyebrow": "Early access" } });
     expect(await listPages()).toEqual([expect.objectContaining({ id: "proj_1", name: "Tea", at: 1_700_000_000_000 })]);
-    expect(local.get("launchpage.last")).toBe("proj_1");
-    expect([...local.keys()].filter((key) => key.startsWith("launchpage:")).sort()).toEqual(["launchpage:last", "launchpage:project:proj_2", "launchpage:projects"]);
-    // A second visit changes nothing.
-    expect(await moveOldPages()).toBe(0);
+    expect((await classicLast())?.id).toBe("proj_1");
+    expect(classicCount()).toBe(2);
+    expect(theirs()).toBe(before);
+    expect(await takeClassic()).toEqual([]);
   });
 
-  it("does not overwrite a page that has been moved already", async () => {
-    old();
-    await writePage("proj_1", { name: "Newer", ...doc() });
-    await moveOldPages();
-    expect((await readPage("proj_1"))?.name).toBe("Newer");
+  it("does not take a page twice because it was stored again, in another order and another language", async () => {
+    classic();
+    await takeClassic();
+    const turned = Object.fromEntries(Object.entries({ ...oldConfig, content: { ...oldConfig.content, eyebrow: "Früher Zugang" } }).reverse());
+    classic(turned, oldSamples.map(([place, key, text]) => [place, key, place === "content.eyebrow" ? "Früher Zugang" : text]), 1_800_000_000_000);
+    expect(await takeClassic()).toEqual([]);
+  });
+
+  it("follows a page that only the classic design has changed", async () => {
+    classic();
+    await takeClassic();
+    classic(headline("Tea at noon"), oldSamples, 1_700_000_100_000);
+    expect((await takeClassic()).map((one) => one.id)).toEqual(["proj_1"]);
+    expect((await readPage("proj_1"))?.config.content.headline).toBe("Tea at noon");
+    expect(await listPages()).toHaveLength(1);
+  });
+
+  it("keeps both versions of a page that was changed on both sides", async () => {
+    classic();
+    await takeClassic();
+    const mine = await readPage("proj_1");
+    await writePage("proj_1", { ...(mine ?? { config: doc().config, samples: {} }), name: "Mine" });
+    classic(headline("Tea at noon"), oldSamples, 1_700_000_100_000);
+    const [second] = await takeClassic();
+    expect(second.id === "proj_1").toBe(false);
+    expect((await readPage(second.id))?.config.content.headline).toBe("Tea at noon");
+    expect((await readPage("proj_1"))?.name).toBe("Mine");
+    // From now on the second one follows.
+    classic(headline("Tea at one"), oldSamples, 1_700_000_200_000);
+    expect((await takeClassic()).map((one) => one.id)).toEqual([second.id]);
+    expect(await listPages()).toHaveLength(2);
+  });
+
+  it("does not bring back what was deleted here", async () => {
+    classic();
+    await takeClassic();
+    await removePage("proj_1");
+    expect(await takeClassic()).toEqual([]);
+    expect(await listPages()).toEqual([]);
+    classic(headline("Tea at noon"), oldSamples, 1_700_000_100_000);
+    expect(await takeClassic()).toHaveLength(1);
   });
 
   it("brings a deleted page back as it was", async () => {
@@ -211,14 +287,17 @@ describe("pages on this device", () => {
     expect(await readVersions("a")).toHaveLength(1);
   });
 
-  it("clears everything it has stored, and nothing else", async () => {
-    old();
+  it("clears what both designs have stored, and nothing else", async () => {
+    classic();
     local.set("other-app", "1");
-    await moveOldPages();
+    await takeClassic();
     await addVersion("proj_1", doc(), "kept");
     await clearSavedWork();
     expect([...shelf.values()]).toEqual([]);
-    expect([...local.keys()]).toEqual(["other-app"]);
+    expect([...local.keys()].filter((key) => !key.startsWith("loadout."))).toEqual(["other-app"]);
+    // A page that is made over there later is news again.
+    classic();
+    expect(await takeClassic()).toHaveLength(1);
   });
 
   it("stores a picture once, however many versions show it", async () => {

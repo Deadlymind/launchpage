@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Special_Gothic, Special_Gothic_Expanded_One } from "next/font/google";
 import { Shell } from "@/components/site/shell";
+import { DesignArrives } from "@/design/arrive";
 import { Arrive } from "@/kit/Arrive";
 import { siteConfig } from "@/lib/site";
 import { LanguageRuntime } from "./language";
@@ -31,6 +32,9 @@ export const viewport: Viewport = { themeColor: "#ff5a1f" };
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" suppressHydrationWarning className={`${gothic.variable} ${poster.variable}`}>
+      <head>
+        <DesignArrives here="new" />
+      </head>
       <body>
         <Arrive />
         <Shell>{children}</Shell>

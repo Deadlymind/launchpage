@@ -13,7 +13,10 @@ export type FromFrame =
 
 /** From the workspace to the frame. */
 export type ToFrame =
-  | { type: "patch"; css: string; fonts: string | null; html: string; lang: string; dir: string }
+  /** Rules and fonts only when they have changed. */
+  | { type: "patch"; css: string | null; fonts: string | null; html: string; lang: string; dir: string }
+  /** How much of the frame lies under a sheet, in its own pixels. */
+  | { type: "room"; hidden: number }
   | { type: "time"; start: number | null }
   | { type: "show"; part: string | null; scroll: boolean };
 
@@ -27,7 +30,7 @@ export const EDIT_CSS = `.lp-edit-box{position:absolute;z-index:2147483000;point
 export const editJs = (token: string): string => `(function () {
   "use strict";
   var token = ${JSON.stringify(token)};
-  var selected = null, editing = null, hovered = null;
+  var selected = null, editing = null, hovered = null, hidden = 0;
   function send(message) { message.token = token; window.parent.postMessage(message, "*"); }
   function each(list, fn) { for (var i = 0; i < list.length; i++) fn(list[i], i); }
 
@@ -167,12 +170,19 @@ export const editJs = (token: string): string => `(function () {
     while (a) { var gone = a; a = a.nextSibling; if (!gone.contains(editing)) from.removeChild(gone); }
   }
 
+  /* Brings a part into the piece of the window that nothing lies over */
+  function reveal(el) {
+    var r = el.getBoundingClientRect(), room = window.innerHeight - hidden, gap = Math.max(16, (room - r.height) / 2);
+    if (r.top >= 0 && r.bottom <= room) return;
+    window.scrollTo({ top: Math.max(0, window.scrollY + r.top - gap), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+
   window.addEventListener("message", function (e) {
     if (e.source !== window.parent || !e.data || e.data.token !== token) return;
     var message = e.data;
     if (message.type === "patch") {
       var css = document.getElementById("lp-css");
-      if (css.textContent !== message.css) css.textContent = message.css;
+      if (message.css !== null) css.textContent = message.css;
       if (message.fonts !== null) document.getElementById("lp-fonts").textContent = message.fonts;
       document.documentElement.lang = message.lang;
       document.documentElement.dir = message.dir;
@@ -188,10 +198,13 @@ export const editJs = (token: string): string => `(function () {
       if (message.part !== selected) stop();
       selected = message.part;
       var first = partsOf(selected)[0];
-      if (first && message.scroll) {
-        var r = first.getBoundingClientRect();
-        if (r.top < 0 || r.bottom > window.innerHeight) first.scrollIntoView({ block: r.height > window.innerHeight * 0.8 ? "start" : "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-      }
+      if (first && message.scroll) reveal(first);
+      frames();
+    } else if (message.type === "room") {
+      hidden = message.hidden;
+      document.body.style.paddingBottom = hidden ? hidden + "px" : "";
+      var shown = partsOf(selected)[0];
+      if (shown && hidden) reveal(shown);
       frames();
     }
   });

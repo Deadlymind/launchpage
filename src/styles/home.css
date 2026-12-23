@@ -454,7 +454,10 @@
   line-height: 1.45;
 }
 .screens {
-  --unit: calc((100vw - 2 * var(--side)) / 2850);
+  /* How wide the list is, in pixels without a unit, and how many of theirs fit into it. */
+  --room: 1312;
+  --fits: 2850;
+  --lp-scale: calc(var(--room) / var(--fits));
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -462,11 +465,12 @@
 }
 .screen-sheet {
   position: relative;
-  width: calc(var(--width) * var(--unit));
-  height: calc(var(--height) * var(--unit));
+  width: calc(var(--width) * var(--lp-scale) * 1px);
+  height: calc(var(--height) * var(--lp-scale) * 1px);
   border: 2px solid var(--ink);
   background: #fff;
   box-sizing: content-box;
+  margin: -2px;
   overflow: hidden;
 }
 .screen-desktop {
@@ -508,7 +512,8 @@
 @media (max-width: 699px) {
   /* Two of them stand next to each other below the wide one, still to one scale. */
   .screens {
-    --unit: calc((100vw - 2 * var(--side)) / 1440);
+    --room: 356;
+    --fits: 1450;
     flex-wrap: wrap;
     gap: 0 12px;
   }
@@ -517,9 +522,6 @@
   }
   .screen-desktop > p {
     padding-bottom: 32px;
-  }
-  .screen-sheet {
-    box-sizing: border-box;
   }
 }
 

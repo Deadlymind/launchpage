@@ -139,8 +139,16 @@
   padding-block: 10px;
 }
 
+/* In the menu on a phone the design is one more row, below a line of its own. */
+.pages .ld-design-row {
+  margin-top: 6px;
+  border-top: 2px solid var(--ink);
+  font-size: 16px;
+}
+
 @media (max-width: 899px) {
-  .site-head > nav {
+  .site-head > nav,
+  .site-tools .ld-design {
     display: none;
   }
   .pages-button {

@@ -17,7 +17,7 @@ const widths: readonly (readonly [letters: string, width: number])[] = [
 
 /** Guesses the width of a text before the font can be asked, as when the site is built. A little too wide rather than too narrow. */
 export function guess(font: Pick<FontOption, "width" | "category" | "id">, weight: number): Measure {
-  const heavy = 1 + Math.max(0, weight - 400) / 4000;
+  const heavy = 1.02 + Math.max(0, weight - 400) / 2600;
   return (text) => {
     let sum = 0;
     for (const letter of text) {
