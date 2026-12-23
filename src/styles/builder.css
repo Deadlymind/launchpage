@@ -1827,3 +1827,23 @@ html:not([lang="en"]) .index-more span {
     font-size: 12.5px;
   }
 }
+
+/* On phones the name of the preview window stays whole in every language, and the choice of the moment stands below it. */
+@media (max-width: 480px) {
+  html:not([lang="en"]) .window-preview header h2 {
+    overflow-wrap: break-word;
+  }
+  html:not([lang="en"]) .window-preview header .clock {
+    flex: 1 1 100%;
+    order: 1;
+  }
+  html:not([lang="en"]) .window-preview header .clock select {
+    flex: 1;
+    max-width: none;
+  }
+}
+
+/* Long names of blocks stay whole beside their switch. */
+html:not([lang="en"]) .inspector-in > header h2 {
+  font-size: 20px;
+}
