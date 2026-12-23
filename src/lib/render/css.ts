@@ -2,7 +2,7 @@
 // for nothing else, so that a small page is a small file.
 import { locale } from "@/i18n";
 import { rgba, safeColor, luminance, hexToRgb } from "../colour";
-import { CUSTOM_FONT_PREFIX, getFont } from "../fonts";
+import { CUSTOM_FONT_PREFIX, getFont, headingWeight, onlyBold } from "../fonts";
 import type { BlockKind, PageConfig } from "../types";
 import { backgroundCss, groundOf } from "./backdrops";
 import type { Fitted } from "./fit";
@@ -107,13 +107,13 @@ export function buildCss(config: PageConfig, used: Used): string {
 --lp-edge:clamp(20px,5vw,72px);
 --lp-heading:${fontStack(design.headingFont, config)};
 --lp-body:${fontStack(design.bodyFont, config)};
---lp-weight:${Number(design.headingWeight) || 700};
+--lp-weight:${headingWeight(design)};
 color-scheme:${luminance(hexToRgb(ground)) < 0.2 ? "dark" : "light"}
 }`,
     `*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-.lp-body{min-height:100vh;font:400 1.0625rem/1.55 var(--lp-body);color:var(--lp-text);background-color:var(--lp-ground);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:hidden;overflow-wrap:break-word}
+.lp-body{min-height:100vh;font:400 1.0625rem/1.55 var(--lp-body);color:var(--lp-text);background-color:var(--lp-ground);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:hidden;overflow-wrap:break-word${onlyBold(design.headingFont) ? ";font-synthesis:none" : ""}}
 img,svg{display:block;max-width:100%}
 a{color:inherit}
 ul{list-style:none}
@@ -191,7 +191,7 @@ ${framed}{--lp-in:clamp(14px,1.6vw,24px);--lp-under:clamp(34px,3.6vw,50px)}.lp-f
       `.lp-progress{width:100%;max-width:34em}
 .lp-progress-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;font-weight:600}
 .lp-progress-head span{overflow-wrap:anywhere}
-.lp-progress-head strong{flex:none;font-variant-numeric:tabular-nums}
+.lp-progress-head strong{flex:none}
 .lp-progress-track{height:18px;border-radius:min(var(--lp-r-small),9px);border:2px solid var(--lp-rule);overflow:hidden;padding:2px}
 .lp-progress-bar{height:100%;border-radius:min(var(--lp-r-small),5px);background:var(--lp-accent)}
 ${
@@ -205,7 +205,7 @@ ${
 }`,
     has("price") &&
       `.lp-price{display:flex;flex-direction:column;gap:8px;align-items:inherit;width:100%;container-type:inline-size}
-.lp-price-value{max-width:100%;font:var(--lp-weight) max(1.5rem,min(clamp(3.2rem,9.5vw,8rem),calc(98cqi/${used.price.toFixed(3)})))/.95 var(--lp-heading);${spaced(content.price, -0.04)};color:var(--lp-accent);font-variant-numeric:lining-nums}
+.lp-price-value{max-width:100%;font:var(--lp-weight) max(1.5rem,min(clamp(3.2rem,9.5vw,8rem),calc(98cqi/${used.price.toFixed(3)})))/.95 var(--lp-heading);${spaced(content.price, -0.04)};color:var(--lp-accent)}
 .lp-price-note{color:var(--lp-muted);font-size:1.0625rem}`,
     has("highlights") &&
       `.lp-highlights{width:100%;max-width:34em;overflow-wrap:anywhere}
@@ -241,9 +241,9 @@ ${
     has("contact") &&
       `.lp-contact{display:flex;flex-wrap:wrap;gap:6px 28px;max-width:100%;font-weight:600;overflow-wrap:anywhere}
 ${layout === "centered" || layout === "card" ? ".lp-contact{justify-content:center}" : ""}
-.lp-contact li,.lp-contact a{display:inline-flex;align-items:center;gap:.55em;min-width:0;max-width:100%;min-height:44px;text-underline-offset:.25em}
+.lp-contact li,.lp-contact li>:only-child{display:inline-flex;align-items:center;gap:.55em;min-width:0;max-width:100%;min-height:44px;text-underline-offset:.25em}
 .lp-contact .lp-icon{flex:none}
-[dir=rtl] .lp-contact a{direction:ltr;unicode-bidi:isolate}`,
+[dir=rtl] .lp-contact li>:only-child{direction:ltr;unicode-bidi:isolate}`,
     has("social") &&
       `.lp-social{display:flex;flex-wrap:wrap;gap:8px}
 .lp-social a,.lp-social span{display:grid;place-items:center;width:46px;height:46px;border:2px solid var(--lp-rule);border-radius:${pill ? "50%" : "var(--lp-r-small)"};color:var(--lp-text)}
@@ -260,6 +260,9 @@ ${layout === "centered" || layout === "card" ? ".lp-footer>:only-child{margin-in
 .lp-notice{max-width:36em;width:100%;padding:12px 16px;border:2px dashed var(--lp-text);background:var(--lp-ground);color:var(--lp-text);font:400 .95rem/1.4 system-ui,sans-serif;text-align:start}
 .lp-notice strong{display:block}`,
 
+    /* Upright digits everywhere. After all others, because each "font" above sets them back. */
+    `.lp-body,.lp-body *{font-variant-numeric:lining-nums}
+.lp-cd-units *,.lp-progress-head strong{font-variant-numeric:lining-nums tabular-nums}`,
     `@keyframes lp-in{from{clip-path:inset(-5% -5% 100% -5%)}to{clip-path:inset(-5% -5% -20% -5%)}}
 .lp-reveal>*{animation:lp-in .6s cubic-bezier(.2,.7,.2,1) backwards}
 .lp-reveal>*+*{animation-delay:.12s}
@@ -287,7 +290,7 @@ function countdownCss(config: PageConfig, used: Used): string {
   const centred = config.design.layout === "centered" || config.design.layout === "card";
   const common = `.lp-countdown{container-type:inline-size;width:100%;display:flex;flex-direction:column;gap:14px;align-items:inherit}
 .lp-cd-label{font-weight:600}
-.lp-cd-units{--lp-n:${units};font-variant-numeric:tabular-nums;width:100%}
+.lp-cd-units{--lp-n:${units};width:100%}
 .lp-cd-num{display:block;font-family:var(--lp-heading);font-weight:var(--lp-weight);line-height:1;letter-spacing:-.03em;white-space:nowrap}
 .lp-cd-cap{display:block;line-height:1.25;overflow-wrap:break-word}
 .lp-cd-date{color:var(--lp-muted)}

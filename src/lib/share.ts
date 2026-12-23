@@ -3,11 +3,11 @@
 import { picture } from "@/kit";
 import { safeColor } from "./colour";
 import { type FontFile, fontFiles, outside, reachOf } from "./font-files";
-import { CUSTOM_FONT_PREFIX } from "./fonts";
+import { CUSTOM_FONT_PREFIX, getFont, headingWeight } from "./fonts";
 import { uid } from "./ids";
 import { fontNeeds, type Measure } from "./render";
 import { fontStack, leading } from "./render/css";
-import { fit } from "./render/fit";
+import { fit, wider } from "./render/fit";
 import { headlineOf } from "./render/parts";
 import { CARD, cardConfig, renderStill } from "./render/still";
 import type { Asset, PageConfig } from "./types";
@@ -19,17 +19,17 @@ const SPARE = 0.15;
 export function measureWith(config: PageConfig): Measure {
   const context = document.createElement("canvas").getContext("2d");
   if (!context) return (text) => Array.from(text).length * 0.55;
-  const { headingFont, headingWeight } = config.design;
-  context.font = `${headingWeight} 100px ${fontStack(headingFont, config)}`;
-  const reach = reachOf(headingFont);
-  return (text) => (context.measureText(text).width / 100) * (1 + SPARE * outside(reach, text));
+  const { headingFont } = config.design;
+  context.font = `${headingWeight(config.design)} 100px ${fontStack(headingFont, config)}`;
+  const [font, reach] = [getFont(headingFont), reachOf(headingFont)];
+  return (text) => (context.measureText(text).width / 100 + wider(font, text)) * (1 + SPARE * outside(reach, text));
 }
 
 /** Waits until the fonts of a page can be drawn. One that does not arrive is replaced by its fallback. */
 export async function fontsReady(config: PageConfig, text = "Aa0"): Promise<void> {
-  const { headingWeight, headingFont, bodyFont } = config.design;
+  const { headingFont, bodyFont } = config.design;
   const wait = (weight: number, id: string) => document.fonts.load(`${weight} 20px ${fontStack(id, config)}`, text).catch(() => []);
-  await Promise.all([wait(headingWeight, headingFont), wait(400, bodyFont), wait(600, bodyFont)]);
+  await Promise.all([wait(headingWeight(config.design), headingFont), wait(400, bodyFont), wait(600, bodyFont)]);
 }
 
 /** An uploaded font has to be made known to this document before anything can be measured with it. */

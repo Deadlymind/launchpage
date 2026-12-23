@@ -407,7 +407,7 @@ test.describe("what is downloaded", () => {
     const long = "Donaudampfschifffahrtsgesellschaftskapitänsmützenfabrik GmbH";
     const say = "We are painting the walls, sweeping the floor, and arguing about the colour of the door until Friday. ";
     const items = Array.from({ length: 7 }, (_, at) => ({ title: at % 3 ? `Entry ${at}` : long, text: say, price: "€1,234,567.89", note: "per month, billed yearly", label: "Choose this one", url: "https://launch.test/" }));
-    const config = (layout: string, frame: string, countdownStyle: string) => ({
+    const config = (layout: string, frame: string, countdownStyle: string, headingFont: string) => ({
       brand: { name: long },
       content: { headline: `${long} opens in May`, description: say.repeat(3), showPrice: true, price: "€1,234,567,890.00", priceNote: say, showStatus: true, status: say, showProgress: true, progress: 100, progressLabel: say, showHighlights: true, highlights: [say, long, "Short"].map((text) => ({ text })) },
       countdown: { enabled: true, target: "2099-12-31T23:59", timezone: "UTC", units: { days: "Unterrichtstage", hours: "Stunden", minutes: "Minuten", seconds: "Sekunden" } },
@@ -415,12 +415,12 @@ test.describe("what is downloaded", () => {
       buttons: [long, "Read more", "Read more"].map((label) => ({ label, url: "https://launch.test/" })),
       contact: { show: true, email: "a.very.long.address.of.a.person@donaudampfschifffahrtsgesellschaft.example", phone: "+43 1 234 56 78 90", address: "Lange Straße der Pariser Kommune 123, 1010 Wien" },
       blocks: ["features", "questions", "team", "quote", "prices", "text"].map((kind) => ({ kind, title: long, text: say, items })),
-      design: { layout, frame, countdownStyle, headlineScale: layout === "centered" ? "xl" : "fit" },
+      design: { layout, frame, countdownStyle, headingFont, headlineScale: layout === "centered" ? "xl" : "fit" },
       footer: { enabled: true, text: `© {year} ${long}` },
     });
     await open(page);
-    for (const [layout, frame, style] of [["poster", "none", "boxes"], ["halves", "none", "flip"], ["split", "line", "minimal"], ["card", "none", "outline"], ["centered", "double", "band"]] as const) {
-      const file = { name: "long.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ app: "LaunchPage", format: 1, config: config(layout, frame, style) })) };
+    for (const [layout, frame, style, font] of [["poster", "none", "boxes", "raleway"], ["halves", "none", "flip", "unbounded"], ["split", "line", "minimal", "playfair"], ["card", "none", "outline", "cormorant"], ["centered", "double", "band", "syne"]] as const) {
+      const file = { name: "long.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ app: "LaunchPage", format: 1, config: config(layout, frame, style, font) })) };
       await page.locator("input[type=file][accept='.json,image/*']").setInputFiles(file);
       await expect(headline(page)).toContainText("opens in May");
       await expect(live(page).locator(`.lp-${layout === "poster" ? "cols" : layout === "halves" ? "halves" : layout === "split" ? "split" : layout === "card" ? "panel" : "solo"}`).first()).toBeVisible();
@@ -452,7 +452,7 @@ test.describe("what is downloaded", () => {
           }
           return [document.documentElement.scrollWidth - document.documentElement.clientWidth, ...new Set(found)].slice(0, 6);
         });
-        expect(out, `${layout} at ${width}`).toEqual([0]);
+        expect(out, `${layout} in ${font} at ${width}`).toEqual([0]);
         if (layout === "poster" || layout === "centered") await shoot(tab, `page.long-${layout}-${width}`);
       }
       await tab.close();

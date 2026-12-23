@@ -16,7 +16,7 @@ const widths: readonly (readonly [letters: string, width: number])[] = [
 ];
 
 /** Guesses the width of a text before the font can be asked, as when the site is built. A little too wide rather than too narrow. */
-export function guess(font: Pick<FontOption, "width" | "category" | "id">, weight: number): Measure {
+export function guess(font: Pick<FontOption, "width" | "category" | "id" | "digits">, weight: number): Measure {
   const heavy = 1.02 + Math.max(0, weight - 400) / 2600;
   return (text) => {
     let sum = 0;
@@ -34,9 +34,12 @@ export function guess(font: Pick<FontOption, "width" | "category" | "id">, weigh
         sum += (known ?? (capital ? 1.42 : 1.16)) * font.width * heavy;
       }
     }
-    return sum;
+    return sum + wider(font, text);
   };
 }
+
+/** What the upright digits of a typeface add to the width of a text. */
+export const wider = ({ digits = 0 }: Pick<FontOption, "digits">, text: string): number => digits * (text.match(/\d/g)?.length ?? 0);
 
 /** A word, and what stands before it when both are on one line. Japanese and Chinese words follow each other without a space. */
 interface Token {

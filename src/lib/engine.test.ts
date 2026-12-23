@@ -5,10 +5,11 @@ import { blend, contrast, hexToRgb, readable, rgbToHex } from "./colour";
 import { applyPageType, futureTarget } from "./defaults";
 import { oldConfig, oldSamples } from "./fixtures/old-project";
 import { chooseFaces, type Face, outside, parseRange } from "./font-files";
+import { getFont } from "./fonts";
 import { normalizeConfig, partsInOrder } from "./normalize";
 import { drawPage, fitHeadline, fontNeeds, formState, renderSite, safeUrl } from "./render";
 import { fontStack } from "./render/css";
-import { fit, type Measure } from "./render/fit";
+import { fit, guess, type Measure } from "./render/fit";
 import { runtimeJs } from "./render/runtime";
 import { cardConfig, forSheet, POSTER, renderStill } from "./render/still";
 import { editDoc, readOldSamples, textsOf } from "./samples";
@@ -266,6 +267,13 @@ describe("a picture of the page", () => {
     }
   });
 
+  it("sets an address that is a link on the page the same way", () => {
+    const { html, css } = drawPage(page("domain"), { target: "inline", mode: "still" });
+    expect(html).toMatch(/<ul class="lp-contact"[^>]*><li><span><svg/);
+    expect(css).toMatch(/\.lp-contact li>:only-child\{display:inline-flex/);
+    expect(css).not.toMatch(/\.lp-contact[^{}]* a[,{]/);
+  });
+
   it("reacts to its sheet instead of the window", () => {
     expect(forSheet("a{width:5vw;height:10dvh}@media (max-width:760px){a{position:fixed}}")).toBe("a{width:5cqw;height:10cqh}@container sheet (max-width:760px){a{position:absolute}}");
     // Letters inside a picture are left alone.
@@ -372,6 +380,23 @@ describe("a headline that fills the page", () => {
     expect(fontStack("inter", { ...config, seo: { ...config.seo, lang: "ar" } })).toBe('"Inter", "Noto Sans Arabic", Tahoma, Arial, system-ui, sans-serif');
     expect(fontStack("inter", { ...config, brand: { ...config.brand, name: "مخبز الصباح" } })).toContain('"Inter", "Noto Sans Arabic"');
     expect(fontStack("inter", config)).toBe('"Inter", system-ui, sans-serif');
+  });
+
+  it("asks for bold letters where the poster typeface has none of its own", () => {
+    const css = (id: string) => drawPage(page(id), { target: "inline" }).css;
+    // Bebas Neue exists in one weight, which must not be made fatter.
+    expect(css("construction")).toMatch(/--lp-weight:700;[^]*overflow-wrap:break-word;font-synthesis:none\}/);
+    expect(fontNeeds(page("construction")).find((one) => one.family === "Bebas Neue")?.weights).toEqual([400]);
+    expect(css("luxury")).toContain("--lp-weight:600;");
+    expect(css("luxury")).not.toContain("font-synthesis");
+  });
+
+  it("prints upright digits, and reckons with their width", () => {
+    const { css } = drawPage(page("luxury"), { target: "inline" });
+    expect(css).toContain(".lp-body,.lp-body *{font-variant-numeric:lining-nums}");
+    expect(css).toContain(".lp-cd-units *,.lp-progress-head strong{font-variant-numeric:lining-nums tabular-nums}");
+    // Measured in Chrome at their boldest: an upright 0 is 0.707 em wide in Raleway, 0.668 in Playfair Display, 0.50 in Cormorant Garamond.
+    for (const [id, wide] of [["raleway", 0.707], ["playfair", 0.668], ["cormorant", 0.5]] as const) expect(guess(getFont(id), Math.max(...getFont(id).weights))("0"), id).toBeGreaterThanOrEqual(wide);
   });
 
   it("knows how much of a text the typeface has no letters for", () => {
