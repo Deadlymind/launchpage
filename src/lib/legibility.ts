@@ -1,4 +1,5 @@
 // Which colours of a page meet, and whether the text on them can be read.
+import { locale } from "@/i18n";
 import { blend, hexToRgb, type Rgb, readable, rgbToHex, safeColor, worst } from "./colour";
 import { groundOf, thirdColour } from "./render/backdrops";
 import type { Asset, Design, PageConfig } from "./types";
@@ -53,6 +54,12 @@ export interface Pair {
   ratio: number;
   wanted: number;
   grounds: readonly Rgb[];
+}
+
+/** A contrast as people read it: with one decimal, and never rounded up to a rule that it misses. */
+export function ratioText(ratio: number, wanted: number): string {
+  const shown = ratio < wanted ? Math.floor(ratio * 10) / 10 : Math.round(ratio * 10) / 10;
+  return new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(shown);
 }
 
 /** Every pair of colours in which this page prints text. */

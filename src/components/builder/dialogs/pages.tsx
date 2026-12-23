@@ -1,7 +1,7 @@
 "use client";
 // All pages on this device, as posters.
 import { Copy, FileUp, Pencil, Plus, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { readableSize, toast } from "@/kit";
 import { ago } from "@/lib/ago";
@@ -110,6 +110,8 @@ export function PagesDialog({ current, onClose, onOpen, onNew, onImport, onRenam
   const now = useNow(30_000, 0);
   const [pages, setPages] = useState<PageMeta[] | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
+  // The open page belongs on the list from its first change on, not only once the browser has stored it.
+  const shown = useMemo(() => (pages && current && !pages.some((page) => page.id === current.id) ? [{ id: current.id, name: nameOf(current.saved), at: 0, size: 0 }, ...pages] : pages), [pages, current]);
   const load = useCallback(async () => setPages(await listPages().catch((): PageMeta[] => [])), []);
   useEffect(() => {
     let active = true;
@@ -160,7 +162,7 @@ export function PagesDialog({ current, onClose, onOpen, onNew, onImport, onRenam
       if (open) await onOpen(page.id);
       else await load();
     };
-    toast(t("{name} deleted", { name: page.name }), { action: { label: t("Undo"), onClick: () => run(undo) } });
+    toast(t("{name} deleted", { name: open && current ? nameOf(current.saved) : page.name }), { action: { label: t("Undo"), onClick: () => run(undo) } });
     if (open) await onGone();
     else await load();
   };
@@ -178,9 +180,9 @@ export function PagesDialog({ current, onClose, onOpen, onNew, onImport, onRenam
             <span>Import project…</span>
           </button>
         </div>
-        {pages?.length ? (
+        {shown?.length ? (
           <ul className="page-list">
-            {pages.map((page) => {
+            {shown.map((page) => {
               const open = page.id === current?.id;
               const name = open && current ? nameOf(current.saved) : page.name;
               return (

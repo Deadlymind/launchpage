@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { futureTarget } from "@/lib/defaults";
 import { useMounted, useNow } from "@/lib/hooks";
 import type { Doc } from "@/lib/samples";
 import { docFromTemplate, TEMPLATES } from "@/lib/templates";
-import { epochToZonedLocal, localTimeZone, zonedToEpoch } from "@/lib/timezone";
+import { localTimeZone, zonedToEpoch } from "@/lib/timezone";
 import { useLocale } from "@/use-locale";
 import { useRunning } from "../still";
 import { LaunchCheck } from "./launch-check";
@@ -21,8 +22,6 @@ export interface HomePage {
   doc: Doc;
 }
 
-const dayLength = 86_400_000;
-
 /** The page for one template, with what the visitor has typed. */
 function pageFor(id: string, name: string, target: string, zone: string, live: boolean): Doc {
   const doc = docFromTemplate(id, { name });
@@ -39,8 +38,7 @@ export function Home() {
   const root = useRef<HTMLDivElement>(null);
 
   const zone = mounted ? localTimeZone() : "UTC";
-  // Nine in the morning, thirty days from now.
-  const soon = mounted ? `${epochToZonedLocal(minute + 30 * dayLength, zone).slice(0, 10)}T09:00` : FIRST_TARGET;
+  const soon = mounted ? futureTarget(24 * 30, zone, minute) : FIRST_TARGET;
   const field = date ?? (mounted ? soon : "");
   const target = Number.isFinite(zonedToEpoch(field, zone)) ? field : soon;
   const name = typed.trim() || PLACEHOLDER;

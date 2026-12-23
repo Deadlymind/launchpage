@@ -6,7 +6,7 @@ import { t } from "@/i18n";
 import { toast } from "@/kit";
 import { readFont } from "@/lib/assets";
 import { CUSTOM_FONT_PREFIX, FONTS, getFont } from "@/lib/fonts";
-import { behindPage, type Ink, legible, pairsOf } from "@/lib/legibility";
+import { behindPage, type Ink, legible, pairsOf, ratioText } from "@/lib/legibility";
 import { LIMITS } from "@/lib/normalize";
 import { applyPalette, type Locks, NO_LOCKS, PALETTES, shuffle } from "@/lib/shuffle";
 import { dressedAs, type Template, TEMPLATES } from "@/lib/templates";
@@ -85,7 +85,7 @@ export function ColoursPanel() {
   const ratioOf = (ink: Ink) => {
     const pair = pairs.filter((one) => one.ink === ink).sort((a, b) => a.ratio / a.wanted - b.ratio / b.wanted)[0];
     if (!pair) return undefined;
-    const ratio = `${Math.floor(pair.ratio * 10) / 10} : 1`;
+    const ratio = `${ratioText(pair.ratio, pair.wanted)} : 1`;
     return <span className={pair.ratio < pair.wanted ? "num hint-bad" : "num quiet"}>{pair.ratio < pair.wanted ? t("{ratio}, hard to read", { ratio }) : ratio}</span>;
   };
   return (

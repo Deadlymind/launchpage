@@ -5,7 +5,7 @@ import { blockInfo, blockName } from "./blocks";
 import type { Rgb } from "./colour";
 import { futureTarget } from "./defaults";
 import { getPlatform } from "./icons";
-import { coverFor, type Ink, legible, pairsOf } from "./legibility";
+import { coverFor, type Ink, legible, pairsOf, ratioText } from "./legibility";
 import { formState, isValidEndpoint, safeUrl } from "./render";
 import { filled, isEmpty } from "./render/blocks";
 import type { Change, Doc } from "./samples";
@@ -124,7 +124,7 @@ export function runChecks({ config, samples }: Doc, options: { now: number; phot
   // The date
   if (countdown.enabled) {
     const target = zonedToEpoch(countdown.target, countdown.timezone);
-    const month = { label: t("Move it to 30 days from now"), change: patch("countdown", { target: futureTarget(24 * 30, countdown.timezone, options.now) }) };
+    const month = { label: t("Move it to 30 days from now"), change: patch("countdown", { target: futureTarget(24 * 30, countdown.timezone, options.now, countdown.target.split("T")[1]) }) };
     if (!Number.isFinite(target)) add({ id: "date", level: "stop", part: "countdown", field: "countdown.target", title: t("The countdown has no valid date"), detail: t("Without one it is left out of the page."), fix: month });
     else if (target <= options.now) add({ id: "date", level: "stop", part: "countdown", field: "countdown.target", title: t("The date has already passed"), detail: t("Visitors would see the end of the countdown straight away."), fix: month });
     else if (countdown.onExpire === "redirect" && (safeUrl(countdown.redirectUrl) === "#" || deadLink(countdown.redirectUrl)))
@@ -173,7 +173,7 @@ export function runChecks({ config, samples }: Doc, options: { now: number; phot
       part: cover ? "background" : "colours",
       field: cover ? "background.overlayOpacity" : `design.${pair.ink}`,
       title: t("Some text is hard to read"),
-      detail: t("{colour} has a contrast of {ratio} to 1 where it needs {wanted} to 1.", { colour: t(inkNames[pair.ink]), ratio: Math.floor(pair.ratio * 10) / 10, wanted: pair.wanted }),
+      detail: t("{colour} has a contrast of {ratio} to 1 where it needs {wanted} to 1.", { colour: t(inkNames[pair.ink]), ratio: ratioText(pair.ratio, pair.wanted), wanted: ratioText(pair.wanted, pair.wanted) }),
       fix: colours
         ? { label: t("Use the nearest readable colour"), change: patch("design", colours) }
         : cover
@@ -182,7 +182,7 @@ export function runChecks({ config, samples }: Doc, options: { now: number; phot
     });
   } else {
     const least = Math.min(...pairsOf(config, options.photo).filter((pair) => pair.wanted === 4.5).map((pair) => pair.ratio));
-    add({ id: "contrast", level: "good", part: "colours", field: "design.textColor", title: t("All text can be read"), detail: t("The weakest contrast is {ratio} to 1. The rule asks for 4.5.", { ratio: Math.floor(least * 10) / 10 }) });
+    add({ id: "contrast", level: "good", part: "colours", field: "design.textColor", title: t("All text can be read"), detail: t("The weakest contrast is {ratio} to 1. The rule asks for 4.5.", { ratio: ratioText(least, 4.5) }) });
   }
 
   // Sharing

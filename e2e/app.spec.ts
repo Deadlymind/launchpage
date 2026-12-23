@@ -173,12 +173,21 @@ test.describe("the workspace", () => {
     await part(page, "Ask the snail").click();
     await page.keyboard.press("Delete");
     await expect(section).toHaveCount(1);
-    // Something else happens before the message is answered: only the section comes back.
-    await page.locator(".index").getByRole("button", { name: "Show Footer" }).click();
     await undoIn(page).click();
     await expect(section).toHaveCount(2);
     await expect(section.last()).toContainText("Ask the snail");
+    // Something else happens before the message is answered: it goes, so that its Undo cannot take back the wrong change.
+    await part(page, "Ask the snail").click();
+    await page.keyboard.press("Delete");
+    await expect(undoIn(page)).toBeVisible();
+    await page.locator(".index").getByRole("button", { name: "Show Footer" }).click();
     await expect(live(page).locator("footer.lp-footer")).toHaveCount(0);
+    await expect(undoIn(page)).toHaveCount(0);
+    await page.keyboard.press("Control+z");
+    await expect(live(page).locator("footer.lp-footer")).toHaveCount(1);
+    await expect(section).toHaveCount(1);
+    await page.keyboard.press("Control+z");
+    await expect(section).toHaveCount(2);
   });
 
   test("a picture that is dropped on the builder goes behind the page, and its text can be read", async ({ page }) => {
@@ -284,8 +293,8 @@ test.describe("what is downloaded", () => {
     const pages = names.filter((one) => one.endsWith("index.html"));
     expect(pages).toHaveLength(2);
     const texts = await Promise.all(pages.map((one) => zip.file(one)?.async("string") ?? ""));
-    expect(texts.filter((html) => html.includes("Umbrellas for goldfish") && !html.includes("Raincoats for snails"))).toHaveLength(1);
-    expect(texts.filter((html) => html.includes("Raincoats for snails") && !html.includes("Umbrellas for goldfish"))).toHaveLength(1);
+    const headlines = texts.map((html) => (/<h1[^>]*>(.*?)<\/h1>/s.exec(html)?.[1] ?? "").replace(/<[^>]+>/g, ""));
+    expect(headlines.sort()).toEqual(["Raincoats for snails", "Umbrellas for goldfish"]);
     expect(names.some((one) => one.endsWith("launchpage-project.json"))).toBe(true);
     // Every file a page asks for is in the ZIP, beside it.
     for (const [at, html] of texts.entries()) {
@@ -359,6 +368,29 @@ test.describe("what is downloaded", () => {
     await expect(page.getByText("The file is not valid JSON.")).toBeVisible();
     await expect(headline(page)).toHaveText(/umbrellas for goldfish/i);
   });
+});
+
+test("the same page in two tabs: the later change counts, and the other one is offered", async ({ page, context }) => {
+  await open(page, "/builder/?template=minimalist");
+  await field(page, "Headline").fill("Umbrellas for goldfish");
+  await kept(page);
+  const second = await context.newPage();
+  await open(second);
+  await expect(headline(second)).toHaveText(/umbrellas for goldfish/i);
+  // What changes in the first second after opening counts as done by the app itself.
+  await second.waitForTimeout(1200);
+  await field(second, "Headline").fill("Raincoats for snails");
+  await expect(second.locator(".bar-state")).toHaveText("Saving…");
+  await kept(second);
+  await field(page, "Headline").fill("Boots for millipedes");
+  await expect(page.locator(".bar-state")).toHaveText("Saving…");
+  await kept(page);
+  await page.reload();
+  await expect(headline(page)).toHaveText(/boots for millipedes/i);
+  await page.getByRole("button", { name: "Show the other one" }).click();
+  await expect(headline(page)).toHaveText(/raincoats for snails/i);
+  await page.getByRole("button", { name: "Switch back" }).click();
+  await expect(headline(page)).toHaveText(/boots for millipedes/i);
 });
 
 test("a page that is deleted comes back as it was", async ({ page }) => {

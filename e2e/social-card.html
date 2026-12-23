@@ -19,7 +19,7 @@
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
     gap: 18px;
-    width: 716px;
+    width: 700px;
     padding: 38px 40px 32px;
     background: #fff;
     box-shadow: 0 18px 34px -20px rgb(31 11 4 / 0.8);
@@ -28,7 +28,7 @@
     display: flex;
     align-items: center;
     font-family: var(--shout);
-    font-size: 69px;
+    font-size: 66px;
     font-weight: 800;
     line-height: 1.02;
     letter-spacing: -0.02em;
@@ -36,7 +36,7 @@
   }
   html:is([lang="vi"], [lang="ru"], [lang="uk"]) .card-text {
     font-family: "Loadout Script", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
-    font-size: 67px;
+    font-size: 64px;
     letter-spacing: -0.03em;
   }
   html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .card-text {
@@ -53,67 +53,90 @@
     font-weight: 700;
     letter-spacing: -0.02em;
   }
-  /* Four posters on the same wall, each in another hand, all with the same name. */
+  /* Pages of the builder as posters on the same wall. They show the name and a countdown, so they need no translation. */
   .card-poster {
     position: absolute;
     box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    width: 268px;
-    height: 379px;
-    padding: 18px;
+    width: 300px;
+    height: 424px;
+    overflow: hidden;
+    box-shadow: 0 16px 30px -18px rgb(31 11 4 / 0.85);
+  }
+  .card-poster :is(b, ol) {
     direction: ltr;
-    box-shadow: 0 14px 26px -16px rgb(31 11 4 / 0.8);
-    font-family: var(--shout);
-    font-weight: 800;
-    line-height: 0.92;
-    letter-spacing: -0.02em;
   }
-  .card-poster b {
-    font-weight: inherit;
-    font-size: 58px;
-    overflow-wrap: normal;
-  }
-  .card-poster i {
-    font: 700 46px/1 var(--type);
+  .card-poster ol {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    text-align: center;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.03em;
   }
-  .card-poster:nth-of-type(1) {
-    top: -84px;
-    inset-inline-start: 742px;
-    background: #1b2cff;
-    color: #fff;
+  .card-poster.is-built {
+    z-index: 2;
+    top: 118px;
+    inset-inline-start: 798px;
+    padding: 46px 22px 0;
+    background: #ffd400;
+    color: #14120a;
+    font-family: "Bebas Neue", Impact, sans-serif;
   }
-  .card-poster:nth-of-type(2) {
-    top: -52px;
-    inset-inline-start: 984px;
-    background: #ffd21f;
+  .card-poster.is-built::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 22px;
+    background: repeating-linear-gradient(-45deg, #14120a 0 15px, #ffd400 15px 30px);
   }
-  .card-poster:nth-of-type(3) {
-    top: 272px;
-    inset-inline-start: 754px;
-    background: #1f0b04;
-    color: #ff8a5c;
-  }
-  .card-poster:nth-of-type(4) {
-    top: 312px;
-    inset-inline-start: 1006px;
-    background: #f3dfe6;
-    color: #b0123c;
-  }
-  .card-poster u {
+  .card-poster.is-built b {
     display: block;
-    height: 30px;
-    background: currentColor;
+    font-size: 110px;
+    font-weight: 400;
+    line-height: 0.88;
+    text-align: left;
+  }
+  .card-poster.is-built ol {
+    margin-top: 40px;
+    border-block: 3px solid;
+    font-size: 76px;
+    line-height: 1.12;
+  }
+  .card-poster.is-built li + li {
+    border-inline-start: 3px solid;
+  }
+  .card-poster.is-loud {
+    z-index: 1;
+    top: -118px;
+    inset-inline-start: 1000px;
+    padding: 150px 30px 0;
+    background: repeating-conic-gradient(from 4deg at 50% 60%, #ff4d7a 0 7.5deg, #ff6a90 7.5deg 15deg);
+  }
+  .card-poster.is-night {
+    top: 408px;
+    inset-inline-start: 1016px;
+    background: #0e2a21;
+  }
+  .card-poster.is-night::before {
+    content: "";
+    position: absolute;
+    inset: 16px;
+    border: 1.5px solid #f3dfae;
+    outline: 4px solid #f3dfae;
+    outline-offset: 5px;
+  }
+  .card-poster.is-calm {
+    top: -206px;
+    inset-inline-start: 676px;
+    background: linear-gradient(#0a3adf 74%, #fff 0);
   }
 </style>
 <div class="card">
-  <section class="card-poster"><u></u><i>12 07 41 09</i><b>Launch<br>Page</b></section>
-  <section class="card-poster"><b>Launch<br>Page</b><u></u><i>12 07 41</i></section>
-  <section class="card-poster"><b>Launch<br>Page</b><i>12 07 41</i></section>
-  <section class="card-poster"><i>12 07</i><b>Launch<br>Page</b></section>
+  <section class="card-poster is-calm"></section>
+  <section class="card-poster is-loud"></section>
+  <section class="card-poster is-night"></section>
+  <section class="card-poster is-built"><b>Launch<br>Page</b><ol><li>12</li><li>07</li><li>41</li></ol></section>
   <div class="card-sheet">
     <div class="card-text" data-fit><span>{{text}}</span></div>
     <div class="card-name"><img src="/kit/icons/launchpage.svg" alt="" width="54" height="54">{{name}}</div>

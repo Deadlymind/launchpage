@@ -48,7 +48,7 @@ function usePage(opening: Opening) {
   const { id } = opening;
   const lang = useLocale();
   const history = useHistory<Doc>(() => ({ config: opening.saved.config, samples: opening.saved.samples }));
-  const { value: doc, set, amend, reset, undo: undoStep, redo: redoStep } = history;
+  const { value: doc, set, amend, reset, undo, redo } = history;
   const [name, setName] = useState(opening.saved.name);
   const [own, setOwn] = useState(opening.own);
   const now = useRef({ doc, name, own });
@@ -119,31 +119,12 @@ function usePage(opening: Opening) {
     setOwn(true);
   }, [id, opening.stored]);
 
-  /** Goes up with everything that is done to the page. */
-  const turn = useRef(0);
   const edit = useCallback(
     (change: Change, label?: string) => {
-      turn.current += 1;
       touch();
       set((page) => editDoc(page, change), label);
     },
     [set, touch],
-  );
-  const undo = useCallback(() => {
-    turn.current += 1;
-    undoStep();
-  }, [undoStep]);
-  const redo = useCallback(() => {
-    turn.current += 1;
-    redoStep();
-  }, [redoStep]);
-  /** For the Undo in a message: takes back the change just made, and nothing else if more has been done since. */
-  const takeBack = useCallback(
-    (inverse: Change) => {
-      const made = turn.current;
-      return () => (turn.current === made ? undo() : edit(inverse));
-    },
-    [edit, undo],
   );
   const rename = useCallback(
     (next: string | null) => {
@@ -163,7 +144,7 @@ function usePage(opening: Opening) {
     [id],
   );
   const { canUndo, canRedo } = history;
-  return { id, doc, name, own, saved, draft, steps: useMemo(() => ({ undo, redo, canUndo, canRedo }), [undo, redo, canUndo, canRedo]), edit, takeBack, rename, keep, forget, now };
+  return { id, doc, name, own, saved, draft, steps: useMemo(() => ({ undo, redo, canUndo, canRedo }), [undo, redo, canUndo, canRedo]), edit, rename, keep, forget, now };
 }
 
 /** The sheet over the lower half of the page on a phone. It says how much of the page it covers. */
@@ -185,7 +166,7 @@ export function Workspace({ opening, news, onOpen }: { opening: Opening; news: r
   const lang = useLocale();
   const compact = useMedia("(max-width: 799px)");
   const wide = useMedia("(min-width: 1180px)");
-  const { id, doc, name, own, saved, draft, steps, edit, takeBack, rename, keep, forget, now } = usePage(opening);
+  const { id, doc, name, own, saved, draft, steps, edit, rename, keep, forget, now } = usePage(opening);
   const { config } = doc;
 
   const [chosen, setChosen] = useState(opening.part);
@@ -240,28 +221,16 @@ export function Workspace({ opening, news, onOpen }: { opening: Opening; news: r
   );
   const drop = useCallback(
     (block: string) => {
-      const { config: before, samples } = now.current.doc;
-      const place = before.blocks.findIndex((one) => one.id === block);
-      if (place < 0) return;
-      const gone = before.blocks[place];
-      const texts = [`block.${block}.`, ...gone.items.map((one) => `item.${one.id}.`)];
+      const before = now.current.doc.config;
+      if (!before.blocks.some((one) => one.id === block)) return;
       edit((page_) => ({ ...page_, blocks: page_.blocks.filter((one) => one.id !== block) }));
       setChosen("intro");
       setInside(false);
-      toast(t("{name} deleted", { name: partName(before, `block.${block}`) }), {
-        action: {
-          label: t("Undo"),
-          onClick: takeBack((page_) =>
-            page_.blocks.some((one) => one.id === block)
-              ? page_
-              : { config: { ...page_, blocks: [...page_.blocks.slice(0, place), gone, ...page_.blocks.slice(place)] }, samples: Object.fromEntries(Object.entries(samples).filter(([key]) => texts.some((start) => key.startsWith(start)))) },
-          ),
-        },
-      });
+      toast(t("{name} deleted", { name: partName(before, `block.${block}`) }), { action: { label: t("Undo"), onClick: undo } });
       // The button that did it is gone with the section.
       requestAnimationFrame(() => document.querySelector<HTMLElement>('.bench [aria-current="true"]')?.focus());
     },
-    [edit, now, takeBack],
+    [edit, now, undo],
   );
   const desk = useMemo<Desk>(() => ({ doc, config, texts, edit, part, open, checks, mend, makeCard, photo, measured, keep, drop }), [doc, config, texts, edit, part, open, checks, mend, makeCard, photo, measured, keep, drop]);
 
@@ -300,13 +269,9 @@ export function Workspace({ opening, news, onOpen }: { opening: Opening; news: r
   };
   const placePhoto = async (file: File) => {
     try {
-      const change = await behindPage(await readImage(file, 2400));
-      const { background, textColor, mutedColor, accentColor, accentTextColor, surfaceColor } = now.current.doc.config.design;
-      edit(change);
+      edit(await behindPage(await readImage(file, 2400)));
       open("background");
-      toast.success(t("The picture is behind your page now"), {
-        action: { label: t("Undo"), onClick: takeBack((page_) => ({ ...page_, design: { ...page_.design, background, textColor, mutedColor, accentColor, accentTextColor, surfaceColor } })) },
-      });
+      toast.success(t("The picture is behind your page now"), { action: { label: t("Undo"), onClick: undo } });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("Could not read file"));
     }

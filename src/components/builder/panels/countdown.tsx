@@ -44,7 +44,7 @@ export function CountdownPanel() {
       </Field>
       <div className="steps">
         {steps.map(({ label, hours }) => (
-          <button key={hours} type="button" className="chip" onClick={() => set({ target: futureTarget(hours, timezone) })}>
+          <button key={hours} type="button" className="chip" onClick={() => set({ target: futureTarget(hours, timezone, Date.now(), target.split("T")[1]) })}>
             {t(label)}
           </button>
         ))}

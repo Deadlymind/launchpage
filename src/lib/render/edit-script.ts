@@ -37,29 +37,40 @@ export const editJs = (token: string): string => `(function () {
   /* Frames around the selected part and the one under the pointer */
   var chosenBoxes = [], hoverBoxes = [];
   function partsOf(id) { return id ? document.querySelectorAll('[data-part="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]') : []; }
+  /* The tails of large letters hang out of their line */
+  function outline(one) {
+    var r = one.getBoundingClientRect(), type = getComputedStyle(one.querySelector(".lp-headline") || one);
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom + (Math.max(0, parseFloat(type.fontSize) * 1.15 - parseFloat(type.lineHeight)) / 2 || 0), empty: !r.width && !r.height };
+  }
+  function join(one, other) { return { left: Math.min(one.left, other.left), top: Math.min(one.top, other.top), right: Math.max(one.right, other.right), bottom: Math.max(one.bottom, other.bottom) }; }
   /* One frame for all that stands together, others for what stands elsewhere */
   function place(boxes, look, list) {
     var groups = [];
     each(list, function (one) {
-      for (var i = 0; i < groups.length; i++) if (groups[i][0].parentNode === one.parentNode) { groups[i].push(one); return; }
-      groups.push([one]);
+      var next = outline(one), i, known;
+      if (next.empty) return;
+      for (i = 0; i < groups.length; i++) {
+        known = groups[i];
+        if (known.parent === one.parentNode || (next.top - known.bottom < 32 && known.top - next.bottom < 32 && Math.min(next.right, known.right) > Math.max(next.left, known.left))) {
+          groups[i] = join(known, next);
+          groups[i].parent = one.parentNode;
+          return;
+        }
+      }
+      next.parent = one.parentNode;
+      groups.push(next);
     });
+    /* Where the page begins: beside the scroll bar when it is written from right to left */
+    var sheet = document.documentElement.getBoundingClientRect();
     each(groups, function (group, at) {
-      var left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
-      each(group, function (one) {
-        var r = one.getBoundingClientRect();
-        if (!r.width && !r.height) return;
-        left = Math.min(left, r.left); top = Math.min(top, r.top); right = Math.max(right, r.right); bottom = Math.max(bottom, r.bottom);
-      });
       var el = boxes[at];
       if (!el) { el = boxes[at] = document.createElement("div"); el.className = "lp-edit-box" + look; document.body.appendChild(el); }
-      el.hidden = left === Infinity;
-      if (el.hidden) return;
-      var x = Math.max(6, left - 8);
-      el.style.left = x + window.scrollX + "px";
-      el.style.top = Math.max(6, top - 8 + window.scrollY) + "px";
-      el.style.width = Math.min(document.documentElement.clientWidth - 6, right + 8) - x + "px";
-      el.style.height = bottom - top + 16 + "px";
+      el.hidden = false;
+      var x = Math.max(6, group.left - sheet.left - 8);
+      el.style.left = x + "px";
+      el.style.top = Math.max(6, group.top - sheet.top - 8) + "px";
+      el.style.width = Math.min(document.documentElement.clientWidth - 6, group.right - sheet.left + 8) - x + "px";
+      el.style.height = group.bottom - group.top + 16 + "px";
     });
     for (var i = groups.length; i < boxes.length; i++) boxes[i].hidden = true;
   }

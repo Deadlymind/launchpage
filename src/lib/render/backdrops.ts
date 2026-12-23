@@ -118,6 +118,7 @@ function rules(design: Design, one: string, other: string): Record<AnimationKind
 .lp-shapes i:nth-child(3){width:27vmin;height:50vmin;inset-inline-end:-2vmin;bottom:15vmin;border-start-start-radius:25vmin;border-end-start-radius:25vmin;background:${thirdColour(design)};animation-duration:${lasts(14)};animation-direction:alternate-reverse}
 .lp-shapes i:nth-child(4){width:17vmin;height:17vmin;inset-inline-end:29vmin;top:29vmin;background:var(--lp-c2);clip-path:polygon(50% 0,100% 100%,0 100%);animation-duration:${lasts(13)}}
 .lp-shapes i:nth-child(5){width:15vmin;height:15vmin;inset-inline-end:60vmin;bottom:-6vmin;border-radius:50%;background:var(--lp-c1);animation-duration:${lasts(19)}}
+@media (max-width:900px){.lp-shapes i:nth-child(4){inset-inline-end:44vmin;top:9vmin}}
 @keyframes lp-sway{from{transform:translate(0,0)}to{transform:translate(-1.6vmin,1.8vmin)}}`,
     sun: `.lp-sun div{position:absolute;left:50%;top:58%;width:84vmin;height:84vmin;margin-left:-42vmin;border-radius:50%;background:linear-gradient(var(--lp-c1),var(--lp-c2));animation:lp-up ${lasts(40)} ease-out both}
 @keyframes lp-up{from{transform:translateY(16vh)}to{transform:none}}`,

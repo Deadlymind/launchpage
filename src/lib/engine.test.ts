@@ -399,6 +399,9 @@ describe("time", () => {
     expect(zonedToIso("2031-01-04T09:00", "Europe/Vienna")).toBe("2031-01-04T08:00:00.000Z");
     expect(epochToZonedLocal(zonedToEpoch("2031-05-04T09:00", "Asia/Tokyo"), "Asia/Tokyo")).toBe("2031-05-04T09:00");
     expect(futureTarget(2, "UTC", Date.UTC(2031, 0, 1, 10, 20))).toBe("2031-01-01T13:00");
+    // Days are counted on the calendar of the page: it is already 1 March in Tokyo, and the clock changes in Vienna on 30 March.
+    expect(futureTarget(24 * 7, "Asia/Tokyo", Date.UTC(2031, 1, 28, 20))).toBe("2031-03-08T09:00");
+    expect(futureTarget(24 * 30, "Europe/Vienna", Date.UTC(2031, 2, 10, 22, 30), "18:30")).toBe("2031-04-09T18:30");
   });
 
   it("refuses dates that do not exist", () => {

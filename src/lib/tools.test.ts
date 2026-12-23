@@ -4,7 +4,7 @@ import { runChecks, visibleSamples } from "./checks";
 import { oldConfig, oldSamples } from "./fixtures/old-project";
 import { hostingReadme, hostsFor } from "./hosting";
 import type { Rgb } from "./colour";
-import { coverFor, extremes, legible, onPhoto, pairsOf } from "./legibility";
+import { coverFor, extremes, legible, onPhoto, pairsOf, ratioText } from "./legibility";
 import { addVersion, classicCount, classicLast, clearSavedWork, draftKey, fingerprint, listPages, notePage, packVersions, readPage, readVersions, removePage, takeClassic, thinned, unpackVersions, type Version, writePage } from "./projects";
 import { editDoc } from "./samples";
 import { applyPalette, NO_LOCKS, PALETTES, shuffle } from "./shuffle";
@@ -62,6 +62,12 @@ describe("a photo behind the page", () => {
     const { config } = doc("dark-tech");
     const weak = pairsOf({ ...config, design: { ...config.design, textColor: "#ffffff", surfaceStyle: "solid", surfaceColor: "#ffffff", surfaceOpacity: 100 } }).find((pair) => pair.ink === "textColor");
     expect(weak?.ratio).toBe(1);
+  });
+
+  it("writes a contrast with one decimal, and never rounds a miss up to the rule", () => {
+    // White on #d6150a is 5.2885 to 1, worked out by hand.
+    expect(ratioText(pairsOf(doc("minimalist").config).find((pair) => pair.ink === "accentTextColor")?.ratio ?? 0, 4.5)).toBe("5.3");
+    expect(ratioText(4.46, 4.5)).toBe("4.4");
   });
 });
 

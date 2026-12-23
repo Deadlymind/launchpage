@@ -13,14 +13,20 @@ export const PAGE_TYPES: readonly PageTypeInfo[] = [
   { id: "coming-soon", label: "Coming soon", description: "Tease a new website with a countdown and signup." },
   { id: "maintenance", label: "Under maintenance", description: "Tell visitors you'll be back, with ETA and progress." },
   { id: "product-launch", label: "Product launch", description: "Share key features and give visitors a clear next step before launch." },
-  { id: "under-construction", label: "Website under construction", description: "A friendly placeholder while the site is being built." },
+  { id: "under-construction", label: "Under construction", description: "A friendly placeholder while the site is being built." },
   { id: "service-unavailable", label: "Service outage", description: "Show visitors the service status and a button to try again." },
   { id: "domain-sale", label: "Domain for sale", description: "Showcase a domain with price and offer button." },
-  { id: "waitlist", label: "Product waitlist", description: "Collect early-access signups via your form endpoint." },
+  { id: "waitlist", label: "Waitlist", description: "Collect early-access signups via your form endpoint." },
 ];
 
-/** The full hour that is `hours` from now, as a wall clock in `zone` shows it. */
-export const futureTarget = (hours: number, zone: string, now = Date.now()): string => epochToZonedLocal(Math.ceil((now + hours * 3_600_000) / 3_600_000) * 3_600_000, zone);
+const hour = 3_600_000;
+
+/** A moment `hours` from now, as a wall clock in `zone` shows it: the next full hour, and for a matter of days that day at `clock`. */
+export function futureTarget(hours: number, zone: string, now = Date.now(), clock = "09:00"): string {
+  if (hours < 48) return epochToZonedLocal(Math.ceil((now + hours * hour) / hour) * hour, zone);
+  const today = Date.parse(`${epochToZonedLocal(now, zone).slice(0, 10)}T00:00Z`);
+  return `${new Date(today + hours * hour).toISOString().slice(0, 10)}T${clock}`;
+}
 
 /** Sample texts and switches of one kind of page. `{name}` is the name of the page. */
 interface Preset {
