@@ -4,9 +4,10 @@ import { BLOCKS, newBlock } from "./blocks";
 import { blend, contrast, hexToRgb, readable, rgbToHex } from "./colour";
 import { applyPageType, futureTarget } from "./defaults";
 import { oldConfig, oldSamples } from "./fixtures/old-project";
-import { chooseFaces, type Face, parseRange } from "./font-files";
+import { chooseFaces, type Face, outside, parseRange } from "./font-files";
 import { normalizeConfig, partsInOrder } from "./normalize";
 import { drawPage, fitHeadline, fontNeeds, formState, renderSite, safeUrl } from "./render";
+import { fontStack } from "./render/css";
 import { fit, type Measure } from "./render/fit";
 import { runtimeJs } from "./render/runtime";
 import { cardConfig, forSheet, POSTER, renderStill } from "./render/still";
@@ -342,6 +343,45 @@ describe("a headline that fills the page", () => {
     const fitted = fit(text, (part) => Array.from(part).length);
     expect(fitted.words.map((word) => word.glue + word.text).join("").trim()).toBe(text);
     expect(fitted.words.length).toBeGreaterThan(2);
+  });
+
+  const ruleOf = (config: PageConfig) => /\.lp-headline\{[^}]*\}/.exec(drawPage(config, { target: "inline", measure: letters }).css)?.[0] ?? "";
+
+  it("sets a name in Latin letters the same on a page in any language", () => {
+    const config = page("minimalist", "Nightbus");
+    const english = ruleOf(config);
+    expect(english).toContain("line-height:0.9;letter-spacing:-0.042em");
+    for (const lang of ["ar", "ur", "hi", "bn", "ru"]) expect(ruleOf({ ...config, seo: { ...config.seo, lang } }), lang).toBe(english);
+  });
+
+  it("leaves joined letters as they are, measures them so, and gives their lines room", () => {
+    const config = page();
+    for (const [headline, longest] of [["نفتح أبوابنا قريبا", 7], ["हम जल्द खुल रहे हैं", 5], ["আমরা শীঘ্রই খুলছি", 6]] as const) {
+      const { css } = drawPage({ ...config, content: { ...config.content, headline } }, { target: "inline", measure: letters });
+      expect(ruleOf({ ...config, content: { ...config.content, headline } })).toContain("line-height:1.3;letter-spacing:0em");
+      expect(Number(/--lp-fn:([\d.]+)/.exec(css)?.[1]), headline).toBeGreaterThanOrEqual(longest * 0.5);
+    }
+    expect(ruleOf({ ...config, content: { ...config.content, headline: "Tiệm bánh sắp mở cửa" } })).toContain("line-height:1.12;letter-spacing:-0.042em");
+    // Three lines that are 1.3 high take as much of the page as 4.33 that are 0.9 high.
+    expect(fit("One\ntwo\nthree", letters, 1.3).narrow.lines).toBe(4.33);
+    expect(fit("One\ntwo\nthree", letters, 0.9).narrow.lines).toBe(3);
+  });
+
+  it("puts a plain Arabic type behind the typeface, not in its place", () => {
+    const config = page();
+    expect(fontStack("inter", { ...config, seo: { ...config.seo, lang: "ar" } })).toBe('"Inter", "Noto Sans Arabic", Tahoma, Arial, system-ui, sans-serif');
+    expect(fontStack("inter", { ...config, brand: { ...config.brand, name: "مخبز الصباح" } })).toContain('"Inter", "Noto Sans Arabic"');
+    expect(fontStack("inter", config)).toBe('"Inter", system-ui, sans-serif');
+  });
+
+  it("knows how much of a text the typeface has no letters for", () => {
+    const latin = [[0, 0xff]] as const;
+    expect(outside(latin, "Nightbus opens soon")).toBe(0);
+    expect(outside(latin, "Привіт")).toBe(1);
+    expect(outside(latin, "Tea чай")).toBe(0.5);
+    // As wide as high in every typeface.
+    expect(outside(latin, "近日公開")).toBe(0);
+    expect(outside([], "Tea")).toBe(1);
   });
 
   it("sets long sentences in the usual size", () => {

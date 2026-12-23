@@ -2,21 +2,27 @@
 // set as a card of 1200 × 630 and photographed in the browser.
 import { picture } from "@/kit";
 import { safeColor } from "./colour";
-import { type FontFile, fontFiles } from "./font-files";
+import { type FontFile, fontFiles, outside, reachOf } from "./font-files";
 import { CUSTOM_FONT_PREFIX } from "./fonts";
 import { uid } from "./ids";
 import { fontNeeds, type Measure } from "./render";
-import { fontStack } from "./render/css";
+import { fontStack, leading } from "./render/css";
 import { fit } from "./render/fit";
+import { headlineOf } from "./render/parts";
 import { CARD, cardConfig, renderStill } from "./render/still";
 import type { Asset, PageConfig } from "./types";
+
+/** Letters that the typeface lacks come from the device of whoever looks at the page. There they can be wider than here by about this much. */
+const SPARE = 0.15;
 
 /** Measures with the fonts of this device. They have to be loaded. */
 export function measureWith(config: PageConfig): Measure {
   const context = document.createElement("canvas").getContext("2d");
   if (!context) return (text) => Array.from(text).length * 0.55;
-  context.font = `${config.design.headingWeight} 100px ${fontStack(config.design.headingFont, config)}`;
-  return (text) => context.measureText(text).width / 100;
+  const { headingFont, headingWeight } = config.design;
+  context.font = `${headingWeight} 100px ${fontStack(headingFont, config)}`;
+  const reach = reachOf(headingFont);
+  return (text) => (context.measureText(text).width / 100) * (1 + SPARE * outside(reach, text));
 }
 
 /** Waits until the fonts of a page can be drawn. One that does not arrive is replaced by its fallback. */
@@ -61,21 +67,21 @@ export async function cardSvg(config: PageConfig): Promise<string> {
 function plainCard(config: PageConfig, context: CanvasRenderingContext2D): void {
   const card = cardConfig(config);
   const { design, content, brand } = card;
+  const text = design.headingUppercase ? headlineOf(card).toUpperCase() : headlineOf(card);
   context.fillStyle = safeColor(design.background.kind === "gradient" ? design.background.gradientFrom : design.background.color, "#ffffff");
   context.fillRect(0, 0, CARD.width, CARD.height);
   context.fillStyle = safeColor(design.textColor, "#111111");
   context.textBaseline = "top";
-  const text = content.headline.trim() || brand.name;
-  const fitted = fit(design.headingUppercase ? text.toUpperCase() : text, measureWith(card)).wide;
+  const fitted = fit(text, measureWith(card), leading(card)).wide;
   const size = Math.min(1080 / fitted.width, 380 / fitted.lines / 0.95);
   context.font = `${design.headingWeight} ${size}px ${fontStack(design.headingFont, card)}`;
   let y = 60;
   let line = "";
   const write = (words: string) => {
     context.fillText(words, 60, y);
-    y += size * 0.98;
+    y += size * Math.max(0.98, leading(card));
   };
-  for (const word of (design.headingUppercase ? text.toUpperCase() : text).split(/\s+/)) {
+  for (const word of text.split(/\s+/)) {
     const next = line ? `${line} ${word}` : word;
     if (line && context.measureText(next).width > 1085) {
       write(line);

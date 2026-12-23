@@ -5,6 +5,7 @@
 import { formatDate } from "../timezone";
 import type { PageConfig } from "../types";
 import { esc } from "./context";
+import { fontStack, leading, tracking } from "./css";
 import type { Measure } from "./fit";
 import { drawPage, fitHeadline, longestWord } from "./index";
 import { fittedHtml, flowingHtml, headlineOf } from "./parts";
@@ -55,6 +56,10 @@ export function renameStill(root: ParentNode, config: PageConfig, measure?: Meas
   const fitted = fitHeadline(config, measure);
   put(headline, fitted ? fittedHtml(fitted) : flowingHtml(headlineOf(config)));
   headline?.style.setProperty("--lp-word", longestWord(config, measure).toFixed(3));
+  // The new name can be written in other letters.
+  root.querySelector<HTMLElement>(".lp-body")?.style.setProperty("--lp-heading", fontStack(config.design.headingFont, config));
+  headline?.style.setProperty("line-height", String(leading(config, !fitted)));
+  headline?.style.setProperty("letter-spacing", `${tracking(config)}em`);
   if (headline && fitted) {
     headline.style.setProperty("--lp-fw", String(fitted.wide.width));
     headline.style.setProperty("--lp-fwl", String(fitted.wide.lines));

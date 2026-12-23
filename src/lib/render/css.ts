@@ -1,15 +1,19 @@
 // The stylesheet of a page. It holds the rules for the parts this page has and
 // for nothing else, so that a small page is a small file.
+import { locale } from "@/i18n";
 import { rgba, safeColor, luminance, hexToRgb } from "../colour";
 import { CUSTOM_FONT_PREFIX, getFont } from "../fonts";
 import type { BlockKind, PageConfig } from "../types";
 import { backgroundCss, groundOf } from "./backdrops";
 import type { Fitted } from "./fit";
+import { headlineOf } from "./parts";
 
 export function fontStack(id: string, config: PageConfig): string {
-  if (!id.startsWith(CUSTOM_FONT_PREFIX)) return getFont(id).stack;
-  const font = config.design.customFonts.find((one) => one.id === id.slice(CUSTOM_FONT_PREFIX.length));
-  return font ? `"${font.family.replace(/["\\]/g, "")}", system-ui, sans-serif` : getFont("system-sans").stack;
+  const own = config.design.customFonts.find((one) => CUSTOM_FONT_PREFIX + one.id === id);
+  const stack = own ? `"${own.family.replace(/["\\]/g, "")}", system-ui, sans-serif` : getFont(id).stack;
+  // For the letters that a typeface lacks: what a device takes for Arabic by itself is often too thin beside the others.
+  const arabic = /^(ar|ckb|fa|ps|sd|ur)(?:-|$)/i.test(config.seo.lang || locale()) || /[\u0600-\u06ff\u0750-\u077f]/.test(config.brand.name + headlineOf(config));
+  return arabic ? stack.replace(/^("[^"]*"|[^,]*), /, '$1, "Noto Sans Arabic", Tahoma, Arial, ') : stack;
 }
 
 const sizes = {
@@ -19,16 +23,27 @@ const sizes = {
   xl: "clamp(3rem,min(9vw,12.4vh),7.25rem)",
 };
 
+/** Letters that are joined or carry signs above and below, as in Arabic, Hindi and Thai. The words decide, not the language of the page: a Latin name looks the same everywhere. */
+const tall = /[\u0600-\u109f\u1780-\u17ff\ufb50-\ufdff\ufe70-\ufefc]/;
+/** Height of a line, with room for those signs. A Vietnamese letter can carry two, one above the other. */
+const airy = (text: string, height: number): number => (tall.test(text) ? 1.3 : Math.max(height, /[\u1ea0-\u1ef9]/.test(text) ? 1.12 : 0));
+/** Space between the letters in em. Joined letters stand as they are. */
+const spaced = (text: string, space: number): string => `letter-spacing:${tall.test(text) ? 0 : space}em`;
+
 /** Letters of large headings stand closer together. In em, by kind of typeface. */
-export function tracking(config: PageConfig): number {
+export function tracking(config: PageConfig, text = headlineOf(config)): number {
   const id = config.design.headingFont;
-  if (id === "bebas-neue") return 0;
+  if (id === "bebas-neue" || tall.test(text)) return 0;
   const { category } = getFont(id);
   const base = id.startsWith(CUSTOM_FONT_PREFIX) ? -0.02 : { sans: -0.042, display: -0.035, serif: -0.022, mono: -0.055 }[category];
   return config.design.headingUppercase ? base / 2 : base;
 }
 
-export const leading = (config: PageConfig): number => (config.design.headingUppercase || config.design.headingFont === "bebas-neue" ? 0.86 : getFont(config.design.headingFont).category === "serif" ? 0.92 : 0.9);
+/** Height of a line of the headline: as on a poster, or in the usual size, where it can be a whole sentence. */
+export function leading(config: PageConfig, usual = false): number {
+  const { headingFont, headingUppercase } = config.design;
+  return airy(headlineOf(config), usual ? 1.02 : headingUppercase || headingFont === "bebas-neue" ? 0.86 : getFont(headingFont).category === "serif" ? 0.92 : 0.9);
+}
 
 /** What the markup knows and the stylesheet needs. */
 export interface Used {
@@ -115,12 +130,12 @@ ${fitted ? "" : ".lp-intro,.lp-top{container-type:inline-size}"}
 .lp-intro{display:flex;flex-direction:column;gap:clamp(16px,min(2vw,2.4vh),26px);width:100%;${fitted ? "" : "max-width:940px;"}align-items:inherit}`,
     has("header") &&
       `.lp-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px;padding:clamp(20px,min(3vw,4vh),40px) var(--lp-edge) 0}
-.lp-brand{display:inline-flex;align-items:center;gap:12px;min-width:0;max-width:100%;overflow-wrap:anywhere;font:var(--lp-weight) 1.3rem/1.15 var(--lp-heading);letter-spacing:-.02em;text-decoration:none;color:inherit}
+.lp-brand{display:inline-flex;align-items:center;gap:12px;min-width:0;max-width:100%;overflow-wrap:anywhere;font:var(--lp-weight) 1.3rem/${airy(brand.name, 1.15)} var(--lp-heading);${spaced(brand.name, -0.02)};text-decoration:none;color:inherit}
 .lp-logo{height:${Math.max(16, Math.min(160, Number(brand.logoHeight) || 36))}px;width:auto;object-fit:contain}`,
     has("label") &&
       `.lp-label{font-weight:600;font-size:1.0625rem;line-height:1.3}
 ${design.labelStyle === "tag" ? ".lp-label{background:var(--lp-accent);color:var(--lp-on-accent);padding:.32em .7em;border-radius:min(var(--lp-r-small),6px)}" : ""}${design.labelStyle === "pill" ? ".lp-label{display:flex;align-items:center;gap:.6em;border:1.5px solid var(--lp-line);border-radius:99px;padding:.3em .95em;font-size:.95rem}.lp-label::before{content:\"\";width:.55em;height:.55em;border-radius:50%;background:var(--lp-accent)}" : ""}`,
-    `.lp-headline{font-family:var(--lp-heading);font-weight:var(--lp-weight);${fitted ? "" : `--lp-word:${used.word.toFixed(3)};`}font-size:${fitted ? headlineSize : `max(1.5rem,min(${headlineSize},calc(98cqi/var(--lp-word))))`};line-height:${fitted ? leading(config) : 1.02};letter-spacing:${tracking(config)}em;text-wrap:balance;max-width:100%;overflow-wrap:anywhere;font-kerning:normal${design.headingUppercase ? ";text-transform:uppercase" : ""}${used.word > 14 ? ";-webkit-hyphens:auto;hyphens:auto" : ""}}`,
+    `.lp-headline{font-family:var(--lp-heading);font-weight:var(--lp-weight);${fitted ? "" : `--lp-word:${used.word.toFixed(3)};`}font-size:${fitted ? headlineSize : `max(1.5rem,min(${headlineSize},calc(98cqi/var(--lp-word))))`};line-height:${leading(config, !fitted)};letter-spacing:${tracking(config)}em;text-wrap:balance;max-width:100%;overflow-wrap:anywhere;font-kerning:normal${design.headingUppercase ? ";text-transform:uppercase" : ""}${used.word > 14 ? ";-webkit-hyphens:auto;hyphens:auto" : ""}}`,
     // Each line is measured, so that the longest one is exactly as wide as the page. On a low window it leaves room
     // for what a visitor came for: the countdown and the form are on the first screen, not below it.
     fitted &&
@@ -190,7 +205,7 @@ ${
 }`,
     has("price") &&
       `.lp-price{display:flex;flex-direction:column;gap:8px;align-items:inherit;width:100%;container-type:inline-size}
-.lp-price-value{max-width:100%;font:var(--lp-weight) max(1.5rem,min(clamp(3.2rem,9.5vw,8rem),calc(98cqi/${used.price.toFixed(3)})))/.95 var(--lp-heading);letter-spacing:-.04em;color:var(--lp-accent);font-variant-numeric:lining-nums}
+.lp-price-value{max-width:100%;font:var(--lp-weight) max(1.5rem,min(clamp(3.2rem,9.5vw,8rem),calc(98cqi/${used.price.toFixed(3)})))/.95 var(--lp-heading);${spaced(content.price, -0.04)};color:var(--lp-accent);font-variant-numeric:lining-nums}
 .lp-price-note{color:var(--lp-muted);font-size:1.0625rem}`,
     has("highlights") &&
       `.lp-highlights{width:100%;max-width:34em;overflow-wrap:anywhere}
@@ -245,9 +260,6 @@ ${layout === "centered" || layout === "card" ? ".lp-footer>:only-child{margin-in
 .lp-notice{max-width:36em;width:100%;padding:12px 16px;border:2px dashed var(--lp-text);background:var(--lp-ground);color:var(--lp-text);font:400 .95rem/1.4 system-ui,sans-serif;text-align:start}
 .lp-notice strong{display:block}`,
 
-    /* Languages whose letters need more room, or another typeface */
-    `.lp-body:is(:lang(ar),:lang(ur)) :is(.lp-headline,.lp-brand,.lp-label,.lp-desc,.lp-btn,.lp-cd-label,.lp-cd-cap,.lp-title,.lp-footer){font-family:"Noto Sans Arabic",Tahoma,Arial,sans-serif;letter-spacing:normal}
-.lp-body:is(:lang(ar),:lang(ur),:lang(hi),:lang(bn)) :is(.lp-headline,.lp-title){line-height:1.3;letter-spacing:normal}`,
     `@keyframes lp-in{from{clip-path:inset(-5% -5% 100% -5%)}to{clip-path:inset(-5% -5% -20% -5%)}}
 .lp-reveal>*{animation:lp-in .6s cubic-bezier(.2,.7,.2,1) backwards}
 .lp-reveal>*+*{animation-delay:.12s}
@@ -325,6 +337,9 @@ ${units === 4 ? `@container (max-width:${Math.ceil(words + numbers * 32)}px){.lp
 
 function blocksCss(config: PageConfig, used: Used): string {
   const has = (...some: BlockKind[]) => some.some((kind) => used.blocks.has(kind));
+  const titles = config.blocks.map((block) => block.title).join(" ");
+  const quotes = config.blocks.flatMap((block) => (block.kind === "quote" ? block.items.map((item) => item.text) : [])).join(" ");
+  const prices = config.blocks.flatMap((block) => block.items.map((item) => item.price)).join(" ");
   return [
     `.lp-blocks{position:relative;background:var(--lp-ground)}
 .lp-block{padding:clamp(48px,8vw,120px) calc(var(--lp-edge) + var(--lp-in,0px));overflow-wrap:anywhere}
@@ -332,7 +347,7 @@ function blocksCss(config: PageConfig, used: Used): string {
 .lp-tone-tint{background:var(--lp-soft)}
 .lp-tone-accent{background:var(--lp-accent);color:var(--lp-on-accent);--lp-text:var(--lp-on-accent);--lp-muted:var(--lp-on-accent);--lp-rule:var(--lp-on-accent);--lp-line:color-mix(in srgb,var(--lp-on-accent) 40%,transparent)}
 .lp-tone-page+.lp-tone-page{padding-top:0}
-.lp-title{font:var(--lp-weight) clamp(2rem,4.6vw,4.25rem)/1 var(--lp-heading);letter-spacing:${tracking(config)}em;text-wrap:balance;max-width:16em;-webkit-hyphens:auto;hyphens:auto;-webkit-hyphenate-limit-before:8;-webkit-hyphenate-limit-after:8;hyphenate-limit-chars:18 8 8${config.design.headingUppercase ? ";text-transform:uppercase" : ""}}
+.lp-title{font:var(--lp-weight) clamp(2rem,4.6vw,4.25rem)/${airy(titles, 1)} var(--lp-heading);letter-spacing:${tracking(config, titles)}em;text-wrap:balance;max-width:16em;-webkit-hyphens:auto;hyphens:auto;-webkit-hyphenate-limit-before:8;-webkit-hyphenate-limit-after:8;hyphenate-limit-chars:18 8 8${config.design.headingUppercase ? ";text-transform:uppercase" : ""}}
 .lp-lead{margin-top:.8em;max-width:34em;font-size:clamp(1.125rem,1.5vw,1.3rem);color:var(--lp-muted);text-wrap:pretty}
 .lp-list{margin-top:clamp(28px,4vw,56px)}
 .lp-block h3{font:600 1.3rem/1.2 var(--lp-body);text-wrap:balance}
@@ -369,7 +384,7 @@ function blocksCss(config: PageConfig, used: Used): string {
     has("quote") &&
       `.lp-b-quote .lp-list{display:grid;gap:clamp(36px,5vw,72px)}
 .lp-b-quote .lp-list:first-child{margin-top:0}
-.lp-b-quote blockquote{font:var(--lp-weight) clamp(1.7rem,4vw,3.6rem)/1.12 var(--lp-heading);letter-spacing:-.02em;text-wrap:balance;max-width:21em;hanging-punctuation:first last}
+.lp-b-quote blockquote{font:var(--lp-weight) clamp(1.7rem,4vw,3.6rem)/${airy(quotes, 1.12)} var(--lp-heading);${spaced(quotes, -0.02)};text-wrap:balance;max-width:21em;hanging-punctuation:first last}
 .lp-b-quote figcaption{display:flex;align-items:center;gap:14px;margin-top:24px;font-weight:600}
 .lp-b-quote figcaption span{display:block;font-weight:400;color:var(--lp-muted)}
 .lp-b-quote .lp-face{width:60px;margin:0;font-size:1.4rem}`,
@@ -379,7 +394,7 @@ function blocksCss(config: PageConfig, used: Used): string {
 .lp-b-prices .is-strong{background:var(--lp-accent);color:var(--lp-on-accent);--lp-text:var(--lp-on-accent);--lp-muted:var(--lp-on-accent);--lp-line:color-mix(in srgb,var(--lp-on-accent) 40%,transparent)}
 .lp-tone-accent .is-strong{background:var(--lp-on-accent);color:var(--lp-accent);--lp-text:var(--lp-accent);--lp-muted:var(--lp-accent);--lp-rule:var(--lp-accent)}
 .lp-b-prices .lp-list>li{container-type:inline-size}
-.lp-plan-price{font:var(--lp-weight) max(1.4rem,min(clamp(2.4rem,4vw,3.6rem),calc(98cqi/${used.plan.toFixed(3)})))/1 var(--lp-heading);letter-spacing:-.035em}
+.lp-plan-price{font:var(--lp-weight) max(1.4rem,min(clamp(2.4rem,4vw,3.6rem),calc(98cqi/${used.plan.toFixed(3)})))/1 var(--lp-heading);${spaced(prices, -0.035)}}
 .lp-block.lp-b-prices li p{margin:0}
 .lp-plan-list{width:100%;margin-bottom:auto}
 .lp-b-prices .lp-plan-list li{display:block;padding:.55em 0;outline:0;border-top:1.5px solid var(--lp-line)}

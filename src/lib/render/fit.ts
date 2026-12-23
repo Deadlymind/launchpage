@@ -22,6 +22,8 @@ export function guess(font: Pick<FontOption, "width" | "category" | "id">, weigh
     let sum = 0;
     for (const letter of text.replaceAll("\u00a0", " ")) {
       const code = letter.codePointAt(0) ?? 0;
+      // A sign above or below the letter before it.
+      if (/\p{Mn}/u.test(letter)) continue;
       if (code > 0x2e80) sum += 1;
       else if (font.category === "mono") sum += font.width;
       // Bebas Neue has only capitals, all about as wide.
@@ -112,6 +114,7 @@ export type Cut = "wide" | "narrow" | "both";
 
 export interface Fitted {
   words: { text: string; glue: string; /** A new line begins here, on which kind of page. */ cut?: Cut }[];
+  /** Width of the longest line in em, and the height of all, counted in lines of Latin letters. */
   wide: { width: number; lines: number };
   narrow: { width: number; lines: number };
 }
@@ -122,9 +125,11 @@ export function fit(text: string, measure: Measure, leading = 0.9): Fitted {
     .split("\n")
     .map(tokens)
     .filter((words) => words.length);
+  // Where signs stand above and below the letters, a line takes more of the height.
+  const high = (lines: number) => (leading > 1 ? Math.round((lines * leading * 100) / 0.9) / 100 : lines);
   if (!typed.length) return { words: [], wide: { width: 1, lines: 1 }, narrow: { width: 1, lines: 1 } };
   if (typed.length > 1) {
-    const size = { width: Math.max(...typed.map((words) => measure(joined(words)))), lines: typed.length };
+    const size = { width: Math.max(...typed.map((words) => measure(joined(words)))), lines: high(typed.length) };
     return { words: typed.flatMap((words, line) => words.map((word, at) => ({ ...word, cut: line && !at ? ("both" as const) : undefined }))), wide: size, narrow: size };
   }
   const [words] = typed;
@@ -135,7 +140,7 @@ export function fit(text: string, measure: Measure, leading = 0.9): Fitted {
       const [inWide, inNarrow] = [at > 0 && wide.starts.includes(at), at > 0 && narrow.starts.includes(at)];
       return { ...word, cut: inWide ? (inNarrow ? "both" : "wide") : inNarrow ? "narrow" : undefined };
     }),
-    wide: { width: wide.width, lines: wide.starts.length },
-    narrow: { width: narrow.width, lines: narrow.starts.length },
+    wide: { width: wide.width, lines: high(wide.starts.length) },
+    narrow: { width: narrow.width, lines: high(narrow.starts.length) },
   };
 }

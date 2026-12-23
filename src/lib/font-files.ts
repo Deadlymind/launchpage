@@ -1,7 +1,7 @@
 // Finds the font files a page needs among the ones this site serves, so that an
 // exported page can carry them along: only the families it uses, only the
 // weights it prints, and only the alphabets that occur in its text.
-import { nearestWeight } from "./fonts";
+import { CUSTOM_FONT_PREFIX, getFont, nearestWeight } from "./fonts";
 
 /** One @font-face rule of this site. */
 export interface Face {
@@ -58,6 +58,33 @@ export function parseRange(range: string): [from: number, to: number][] {
     const from = Number.parseInt(hit[1].replaceAll("?", "0"), 16);
     return [[from, hit[2] ? Number.parseInt(hit[2], 16) : Number.parseInt(hit[1].replaceAll("?", "f"), 16)]];
   });
+}
+
+type Range = readonly [from: number, to: number];
+const EVERYTHING: readonly Range[] = [[0, 0x10ffff]];
+const reaches = new Map<string, readonly Range[]>();
+/** The characters that a typeface has. None for the fonts of the device, which differ from one to the next, and all for an uploaded one, of which nothing is known. */
+export function reachOf(id: string): readonly Range[] {
+  if (id.startsWith(CUSTOM_FONT_PREFIX)) return EVERYTHING;
+  const { family } = getFont(id);
+  if (!family) return [];
+  const known = reaches.get(family);
+  if (known) return known;
+  const faces = facesIn(document.styleSheets, [family]);
+  if (!faces.length) return EVERYTHING; // The stylesheet is still on its way.
+  const reach = faces.flatMap((face) => (face.range ? parseRange(face.range) : EVERYTHING));
+  reaches.set(family, reach);
+  return reach;
+}
+
+/** The part of a text, from 0 to 1, whose letters lie outside. Chinese and Japanese signs are as wide as high in every typeface and do not count. */
+export function outside(reach: readonly Range[], text: string): number {
+  const letters = text.match(/[\p{L}\p{N}]/gu) ?? [];
+  const strange = letters.filter((letter) => {
+    const code = letter.codePointAt(0) ?? 0;
+    return !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(letter) && !reach.some(([from, to]) => code >= from && code <= to);
+  });
+  return letters.length ? strange.length / letters.length : 0;
 }
 
 function covers(face: Face, codes: ReadonlySet<number>): boolean {

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, type FrameLocator, type Page, test } from "@playwright/test";
 import JSZip from "jszip";
 import { png } from "./samples";
-import { overflow, settle, shoot, sizes, watch } from "./site";
+import { calm, overflow, settle, shoot, sizes, watch } from "./site";
 
 /** The page inside the workspace. */
 const live = (page: Page): FrameLocator => page.frameLocator(".stage iframe");
@@ -88,6 +88,33 @@ test.describe("the wall", () => {
     expect(new URL(page.url()).search, "an own page needs no template in its address").toBe("");
     await shoot(page, "builder.from-the-wall");
     expect(problems).toEqual([]);
+  });
+
+  test("tears no word of a headline, in any language", async ({ page }) => {
+    for (const lang of ["ar", "hi", "ur", "bn", "ru", "ko", "en"]) {
+      await page.goto(`/?lang=${lang}`);
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await calm(page);
+      const torn = await page.locator(".still").evaluateAll((all) =>
+        all.flatMap((one) => {
+          const found: string[] = [];
+          const headline = one.shadowRoot?.querySelector(".lp-headline");
+          if (!headline) return ["no headline"];
+          const range = document.createRange();
+          const walk = document.createTreeWalker(headline, NodeFilter.SHOW_TEXT);
+          for (let text = walk.nextNode(); text; text = walk.nextNode()) {
+            for (const word of (text.textContent ?? "").matchAll(/[\p{L}\p{M}\p{N}]{2,}/gu)) {
+              range.setStart(text, word.index);
+              range.setEnd(text, word.index + word[0].length);
+              const lines = [...range.getClientRects()].filter((line) => line.width > 0);
+              if (lines.some((line) => line.top - lines[0].top > lines[0].height * 0.4)) found.push(word[0]);
+            }
+          }
+          return found;
+        }),
+      );
+      expect(torn, lang).toEqual([]);
+    }
   });
 
   test("takes the date to every countdown, typed key by key", async ({ page }) => {
