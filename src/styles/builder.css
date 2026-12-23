@@ -1807,3 +1807,11 @@
     --w: 130;
   }
 }
+
+/* The smallest phones: "Завантажити" stays on the screen, also where the device takes a wide typeface for these letters. */
+@media (max-width: 350px) {
+  html:not([lang="en"]) .tabs button {
+    padding-inline: 2px;
+    font-size: 12.5px;
+  }
+}
