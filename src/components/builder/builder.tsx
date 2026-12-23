@@ -381,7 +381,7 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
           <span className="hidden text-sm font-semibold xl:inline">LaunchPage</span>
         </Link>
         <div className="mx-1 hidden h-6 w-px bg-border sm:block" />
-        <div className="flex min-w-0 items-center gap-1 max-[390px]:px-0!">
+        <div className="flex min-w-0 items-center gap-1 max-[391px]:px-0!">
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -442,7 +442,7 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
         </div>
 
         {/* language.css spreads the groups of a header. This bar is full, and needs the room for the button of the design. Below 380 px the home page has it. */}
-        <div className="ms-auto flex items-center gap-0.5 max-[1050px]:gap-0.5! max-[390px]:px-0! max-[379px]:[&_.ld-design]:hidden! md:ms-0">
+        <div className="ms-auto flex items-center gap-0.5 max-[1051px]:gap-0.5! max-[391px]:px-0! max-[380px]:[&_.ld-design]:hidden! md:ms-0">
           <Tooltip>
             <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Undo" disabled={!canUndo} onClick={undo} />}>
               <Undo2Icon />
