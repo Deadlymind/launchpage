@@ -34,10 +34,12 @@
     letter-spacing: -0.02em;
     text-wrap: balance;
   }
+  /* Our wide typeface has no Cyrillic and no Vietnamese. Unbounded, one of the typefaces for pages, comes closest to it. */
   html:is([lang="vi"], [lang="ru"], [lang="uk"]) .card-text {
-    font-family: "Loadout Script", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
-    font-size: 64px;
-    letter-spacing: -0.03em;
+    font-family: Unbounded, ui-sans-serif, system-ui, sans-serif;
+    font-size: 54px;
+    line-height: 1.12;
+    letter-spacing: -0.04em;
   }
   html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .card-text {
     line-height: 1.4;

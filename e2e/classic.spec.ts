@@ -20,7 +20,7 @@ const shows = (page: Page, words: string) => expect(headline(page)).toHaveText(n
 const kept = (page: Page) => expect(page.locator(".bar-state")).toHaveText("Saved");
 /** Opens the list of pages, and says what is on it. */
 async function list(page: Page): Promise<string[]> {
-  await page.getByRole("button", { name: "Your projects", exact: true }).click();
+  await page.locator(".bar").getByRole("button", { name: "Your projects" }).click();
   await expect(page.locator(".page-list h3").first()).toBeVisible();
   return page.locator(".page-list h3").allInnerTexts();
 }
@@ -69,7 +69,7 @@ test("whoever has only looked at the classic builder finds nothing of it among t
   await press(page, "classic");
   await expect(page.locator(".bar-state")).toHaveText("Example");
   await expect(page.getByRole("textbox", { name: "Project name" })).toHaveValue("Nightbus");
-  await page.getByRole("button", { name: "Your projects", exact: true }).click();
+  await page.locator(".bar").getByRole("button", { name: "Your projects" }).click();
   await expect(page.getByText("No page has been changed yet.")).toBeVisible();
   expect(await theirs(page)).toEqual(before);
   expect(faults).toEqual([]);
