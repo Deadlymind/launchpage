@@ -708,6 +708,13 @@
     monospace;
   tab-size: 2;
 }
+/* The bill lies on the other edge there. The code itself runs from left to right in every language. */
+@media (min-width: 900px) {
+  [dir="rtl"] .source {
+    padding-left: clamp(16px, 2.4vw, 34px);
+    padding-right: calc(40px + clamp(16px, 2.4vw, 34px));
+  }
+}
 .source span {
   color: #6e594c;
 }

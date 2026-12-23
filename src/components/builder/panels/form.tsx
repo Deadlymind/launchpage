@@ -30,7 +30,7 @@ export function FormPanel() {
       />
       {good ? (
         <Note tone="good">
-          <p>Submissions go straight from the visitor&apos;s browser to this endpoint. Success is shown only after it answers with a 2xx status.</p>
+          <p>Signups go straight from the visitor&apos;s browser to this address. Success is shown only after it has answered with a 2xx status.</p>
         </Note>
       ) : (
         <>
@@ -38,7 +38,7 @@ export function FormPanel() {
             <p>Use a free form from Formspree, Getform, Basin or Web3Forms, or connect your own API.</p>
           </Note>
           <Pick<Form["fallback"]>
-            label="Until an endpoint is set"
+            label="As long as there is no address"
             value={form.fallback}
             onChange={(fallback) => set({ fallback })}
             options={[
@@ -72,7 +72,7 @@ export function FormPanel() {
             { value: "ajax", label: "Stay on the page" },
             { value: "native", label: "Open the page of the form service" },
           ]}
-          hint={t("Staying on the page needs an endpoint that allows CORS. Choose the other way for services with a thank-you page of their own.")}
+          hint={t("Staying on the page needs a service that answers other websites (CORS). Choose the other way for one with a thank-you page of its own.")}
         />
         {form.submitMode === "ajax" ? (
           <Pick<Form["encoding"]>

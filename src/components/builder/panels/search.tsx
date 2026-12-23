@@ -129,7 +129,7 @@ export function SearchPanel() {
       <Switch label="Hide from search engines" place="seo.noindex" checked={seo.noindex} onChange={(noindex) => set({ noindex })} hint="Adds noindex and a blocking robots.txt. Recommended for temporary maintenance or outage pages." />
       <Words place="seo.lang" label="Language" code max={12} placeholder="en" bad={lang.trim() !== "" && !/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(lang.trim()) && t("A language code such as en, de or pt-BR.")} hint={t("The code of the language your page is written in, such as en or de. Screen readers and translators go by it.")} />
       <PictureField label="Favicon" asset={seo.favicon} most={256} accept="image/png,image/svg+xml,image/x-icon,.ico,image/webp" onChange={(favicon) => set({ favicon })} hint={t("PNG, SVG or ICO. Without one, a letter icon in your accent color is generated.")} />
-      <Colour label="Browser theme color" value={seo.themeColor} onChange={(themeColor) => set({ themeColor })} hint={t("Some browsers on phones colour their bar with it.")} />
+      <Colour label="Colour of the browser bar" value={seo.themeColor} onChange={(themeColor) => set({ themeColor })} hint={t("Some browsers on phones colour their bar with it.")} />
       <Text label="Custom head code" place="seo.customHead" code long value={seo.customHead} placeholder={'<script defer src="https://…"></script>'} onChange={(customHead) => set({ customHead })} hint={t("Use this for analytics, verification meta tags or extra styles. It runs inside the sandboxed preview and in your exported page.")} />
     </>
   );

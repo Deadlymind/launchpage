@@ -345,6 +345,62 @@ test.describe("what is downloaded", () => {
     expect(problems.filter((one) => !one.includes("500"))).toEqual([]);
   });
 
+  test("nothing runs out of the page, however long the words are", async ({ page }) => {
+    const long = "Donaudampfschifffahrtsgesellschaftskapitänsmützenfabrik GmbH";
+    const say = "We are painting the walls, sweeping the floor, and arguing about the colour of the door until Friday. ";
+    const items = Array.from({ length: 7 }, (_, at) => ({ title: at % 3 ? `Entry ${at}` : long, text: say, price: "€1,234,567.89", note: "per month, billed yearly", label: "Choose this one", url: "https://launch.test/" }));
+    const config = (layout: string, frame: string, countdownStyle: string) => ({
+      brand: { name: long },
+      content: { headline: `${long} opens in May`, description: say.repeat(3), showPrice: true, price: "€1,234,567,890.00", priceNote: say, showStatus: true, status: say, showProgress: true, progress: 100, progressLabel: say, showHighlights: true, highlights: [say, long, "Short"].map((text) => ({ text })) },
+      countdown: { enabled: true, target: "2099-12-31T23:59", timezone: "UTC", units: { days: "Unterrichtstage", hours: "Stunden", minutes: "Minuten", seconds: "Sekunden" } },
+      form: { enabled: true, endpoint: "https://forms.test/tea", includeName: true, buttonLabel: "Send me one message on the day it opens", privacyNote: say },
+      buttons: [long, "Read more", "Read more"].map((label) => ({ label, url: "https://launch.test/" })),
+      contact: { show: true, email: "a.very.long.address.of.a.person@donaudampfschifffahrtsgesellschaft.example", phone: "+43 1 234 56 78 90", address: "Lange Straße der Pariser Kommune 123, 1010 Wien" },
+      blocks: ["features", "questions", "team", "quote", "prices", "text"].map((kind) => ({ kind, title: long, text: say, items })),
+      design: { layout, frame, countdownStyle, headlineScale: layout === "centered" ? "xl" : "fit" },
+      footer: { enabled: true, text: `© {year} ${long}` },
+    });
+    await open(page);
+    for (const [layout, frame, style] of [["poster", "none", "boxes"], ["halves", "none", "flip"], ["split", "line", "minimal"], ["card", "none", "outline"], ["centered", "double", "band"]] as const) {
+      const file = { name: "long.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ app: "LaunchPage", format: 1, config: config(layout, frame, style) })) };
+      await page.locator("input[type=file][accept='.json,image/*']").setInputFiles(file);
+      await expect(headline(page)).toContainText("opens in May");
+      await expect(live(page).locator(`.lp-${layout === "poster" ? "cols" : layout === "halves" ? "halves" : layout === "split" ? "split" : layout === "card" ? "panel" : "solo"}`).first()).toBeVisible();
+      await page.getByRole("button", { name: "Download", exact: true }).click();
+      const { bytes } = await fileOf(page, () => page.getByRole("button", { name: "Download single HTML" }).click());
+      await page.keyboard.press("Escape");
+      const { tab } = await visit(page, bytes.toString("utf8"));
+      for (const [width, height] of [[1440, 900], [820, 1180], [390, 844], [320, 640]] as const) {
+        await tab.setViewportSize({ width, height });
+        const out = await tab.evaluate(() => {
+          const seen = (one: Element) => one.checkVisibility({ visibilityProperty: true }) && !one.matches(".lp-hp, .lp-sr") && !one.closest(".lp-bg");
+          const name = (one: Element) => `${one.tagName} ${one.className} ${one.textContent?.slice(0, 30)}`;
+          const found: string[] = [];
+          // Each box a text stands in, with the edges it must not cross.
+          for (const box of [document.body, ...document.querySelectorAll(".lp-cols > *, .lp-half, .lp-split > *, .lp-panel, .lp-list > li")]) {
+            const edge = box.getBoundingClientRect();
+            for (const one of box.querySelectorAll("*")) {
+              const { left, right, width } = one.getBoundingClientRect();
+              if (width && seen(one) && (left < edge.left - 1.5 || right > edge.right + 1.5)) found.push(`${name(one)} leaves ${name(box).slice(0, 40)}`);
+            }
+          }
+          // A number stays in one piece, and inside its box.
+          for (const one of document.querySelectorAll(".lp-cd-num, .lp-progress-head strong")) {
+            const text = document.createRange();
+            text.selectNodeContents(one);
+            const lines = [...text.getClientRects()];
+            if (new Set(lines.map((line) => Math.round(line.top))).size > 1) found.push(`${name(one)} is torn`);
+            if (lines.some((line) => line.width > one.getBoundingClientRect().width + 1.5)) found.push(`${name(one)} is wider than its box`);
+          }
+          return [document.documentElement.scrollWidth - document.documentElement.clientWidth, ...new Set(found)].slice(0, 6);
+        });
+        expect(out, `${layout} at ${width}`).toEqual([0]);
+        if (layout === "poster" || layout === "centered") await shoot(tab, `page.long-${layout}-${width}`);
+      }
+      await tab.close();
+    }
+  });
+
   test("a project file opens as a project of its own", async ({ page }) => {
     await open(page, "/builder/?template=dark-tech");
     await field(page, "Headline").fill("Umbrellas for goldfish");

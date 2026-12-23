@@ -237,9 +237,13 @@ export function runChecks({ config, samples }: Doc, options: { now: number; phot
   return checks.sort((a, b) => order.indexOf(a.level) - order.indexOf(b.level));
 }
 
+/** The beginning of a long text, up to the end of a word where the language has spaces. */
 const shorten = (text: string): string => {
   const letters = Array.from(text.replace(/\s+/g, " ").trim());
-  return letters.length > 48 ? `${letters.slice(0, 46).join("").trimEnd()}…` : letters.join("");
+  if (letters.length <= 48) return letters.join("");
+  const start = letters.slice(0, 46).join("");
+  const words = start.replace(/\s+\S*$/, "");
+  return `${words.length > 20 ? words : start.trimEnd()}…`;
 };
 
 /** The sample texts that visitors would read. Ordinary words such as "Days" or "Notify me" are fine as they are. */

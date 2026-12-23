@@ -17,12 +17,14 @@ export function readiness(checks: readonly Check[]): string {
   return stops ? plural(stops, "{count} thing to do before the launch", "{count} things to do before the launch") : t("Ready for launch");
 }
 
-/** Everything that was looked at. A click on an entry opens the field it is about. */
-export function Checklist({ levels = ["stop", "look", "good"], onJump }: { levels?: readonly Level[]; onJump?: () => void }) {
+/** Everything that was looked at. A click on an entry opens the field it is about. A list longer than `most` is opened by a button. */
+export function Checklist({ levels = ["stop", "look", "good"], most = 200, onJump }: { levels?: readonly Level[]; most?: number; onJump?: () => void }) {
   useLocale();
   const { checks, open, mend } = useDesk();
+  const [whole, setWhole] = useState(false);
   return levels.map((level) => {
-    const list = checks.filter((one) => one.level === level);
+    const all = checks.filter((one) => one.level === level);
+    const list = whole || all.length <= most + 1 ? all : all.slice(0, most);
     const Sign = signs[level];
     return list.length ? (
       <section key={level} className="checks">
@@ -52,6 +54,11 @@ export function Checklist({ levels = ["stop", "look", "good"], onJump }: { level
             </li>
           ))}
         </ul>
+        {list.length < all.length ? (
+          <button type="button" className="link" onClick={() => setWhole(true)}>
+            {t("Show all {count}", { count: all.length })}
+          </button>
+        ) : null}
       </section>
     ) : null;
   });

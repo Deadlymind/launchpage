@@ -309,7 +309,7 @@ describe("a headline that fills the page", () => {
       const config = page("startup");
       const { css } = drawPage({ ...config, countdown: { ...config.countdown, units: { ...config.countdown.units, seconds: word } } }, { target: "inline" });
       const limit = Number(/@container \(max-width:(\d+)px\)\{\.lp-cd-units\{--lp-n:2/.exec(css)?.[1]);
-      const [, pad, wide] = /\.lp-cd-cap\{font-size:clamp\(\.62rem,calc\(\(100cqi\/var\(--lp-n\) - (\d+)px\)\/([\d.]+)\),1rem\)/.exec(css)?.map(Number) ?? [];
+      const [, pad, wide] = /\.lp-cd-cap\{font-size:clamp\(\.62rem,calc\(\((?:min\(100cqi,\d+em\)|100cqi)\/var\(--lp-n\) - (\d+)px\)\/([\d.]+)\),1rem\)/.exec(css)?.map(Number) ?? [];
       // Plus Jakarta Sans is 0.468 em wide on average. A word may be a third wider than that and still has to fit.
       expect(wide).toBeGreaterThanOrEqual(letterCount * 0.468 * 1.33);
       const sizeIn = (width: number, columns: number) => (width / columns - pad) / wide;

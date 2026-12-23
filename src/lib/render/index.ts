@@ -67,10 +67,14 @@ export function fontNeeds(config: PageConfig): FontNeed[] {
   return [...needs].map(([family, weights]) => ({ family, weights: [...weights].sort((a, b) => a - b) }));
 }
 
-/** How wide the heading font sets a text, with the spacing the stylesheet gives it. */
+/** How wide the heading font sets a text. */
+const headingWidth = ({ design }: PageConfig, measure: Measure | undefined): Measure =>
+  measure ?? guess(design.headingFont.startsWith(CUSTOM_FONT_PREFIX) ? { id: "", category: "sans", width: 0.5 } : getFont(design.headingFont), design.headingWeight);
+
+/** The same for the headline, with the spacing the stylesheet gives it. */
 function setWidth(config: PageConfig, measure: Measure | undefined): Measure {
-  const { headingFont, headingWeight, headingUppercase } = config.design;
-  const letters = measure ?? guess(headingFont.startsWith(CUSTOM_FONT_PREFIX) ? { id: "", category: "sans", width: 0.5 } : getFont(headingFont), headingWeight);
+  const { headingUppercase } = config.design;
+  const letters = headingWidth(config, measure);
   const space = tracking(config);
   return (text) => Math.max(0.2, letters(headingUppercase ? text.toUpperCase() : text) + Array.from(text).length * space);
 }
@@ -129,17 +133,29 @@ function firstScreen(ctx: Context): string {
   }
 }
 
-/** How much room the numbers of the countdown need. */
-function countOf(config: PageConfig, now: number, measure: Measure) {
+/** The widest word of the prices in em. A price is one word, and a long one has to get smaller. */
+function widestPrice(prices: readonly string[], measure: Measure): number {
+  return Math.max(0.2, ...prices.flatMap((price) => price.split(/[^\S\u00a0]+/)).map(measure));
+}
+
+/** Guesses how wide the text font sets a text, a little too wide rather than too narrow: a letter too many would break a word. */
+function textWidth({ design: { bodyFont } }: PageConfig): Measure {
+  const font = bodyFont.startsWith(CUSTOM_FONT_PREFIX) ? { category: "sans", width: 0.5 } : getFont(bodyFont);
+  const letter = font.category === "mono" ? font.width : font.width * 1.35;
+  return (text) => Array.from(text).reduce((sum, one) => sum + ((one.codePointAt(0) ?? 0) > 0x2e80 ? 1.05 : letter), 0);
+}
+
+/** The width in pixels that the fields and the button of the form need to stand side by side. */
+const formRow = (config: PageConfig): number => Math.ceil((config.form.includeName ? 340 : 190) + textWidth(config)(config.form.buttonLabel.trim() || t("Subscribe")) * 17 + 56);
+
+/** How much room the numbers of the countdown need. `letters` measures without spacing, the stylesheet sets them closer by 0.03 em. */
+function countOf(config: PageConfig, now: number, letters: Measure) {
   const { countdown } = config;
   const units = countdown.showSeconds ? 4 : 3;
   const [days] = remaining(zonedToEpoch(countdown.target, countdown.timezone) || now, now, countdown.showSeconds);
-  const number = Math.max(...["0", "4", "8"].map((digit) => measure(digit.repeat(Math.max(2, days.length)))));
-  const { bodyFont } = config.design;
-  const font = bodyFont.startsWith(CUSTOM_FONT_PREFIX) ? { category: "sans", width: 0.5 } : getFont(bodyFont);
-  // A little too wide rather than too narrow: a letter too many would break the word.
-  const letter = font.category === "mono" ? font.width : font.width * 1.35;
-  const wide = (text: string) => Array.from(text).reduce((sum, one) => sum + ((one.codePointAt(0) ?? 0) > 0x2e80 ? 1.05 : letter), 0);
+  const digits = Math.max(2, days.length);
+  const number = Math.max(...["0", "4", "8"].map((digit) => letters(digit.repeat(digits)))) * 1.02 - 0.03 * digits;
+  const wide = textWidth(config);
   const { days: d, hours, minutes, seconds } = countdown.units;
   const captions = [d, hours, minutes, ...(countdown.showSeconds ? [seconds] : [])];
   return { units, number, caption: Math.max(...captions.flatMap((one) => one.split(/\s+/)).map(wide)), captions: captions.reduce((sum, one) => sum + wide(one), 0) };
@@ -181,12 +197,14 @@ export function drawPage(config: PageConfig, options: DrawOptions): Drawn {
   ];
 
   const measure = setWidth(config, options.measure);
+  const letters = headingWidth(config, options.measure);
+  const plans = config.blocks.flatMap(({ hidden, kind, items }) => (!hidden && kind === "prices" ? items.map((item) => item.price) : []));
   const ctx: Context = { config, mode, now, measure, fitted: fitHeadline(config, options.measure), parts: new Set(), blocks: new Set(), notices: mode === "edit", file: picture };
   const first = firstScreen(ctx);
   const blocks = blocksHtml(ctx);
   const footer = footerHtml(ctx);
   const html = `${backgroundHtml(design, photo !== null)}\n<div class="lp-page">\n${first}\n${blocks}${footer}\n</div>`;
-  const css = buildCss(config, { parts: ctx.parts, blocks: ctx.blocks, fitted: ctx.fitted, word: longestWord(config, options.measure), count: countOf(config, now, measure), photo: photoUrl, fontFaces: "", notices: ctx.notices });
+  const css = buildCss(config, { parts: ctx.parts, blocks: ctx.blocks, fitted: ctx.fitted, word: longestWord(config, options.measure), price: widestPrice([config.content.price], letters), plan: widestPrice(plans, letters), formRow: formRow(config), count: countOf(config, now, letters), photo: photoUrl, fontFaces: "", notices: ctx.notices });
   return {
     html,
     css,

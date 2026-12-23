@@ -33,7 +33,9 @@ export const stillsIn = (root: ParentNode | null): ShadowRoot[] => [...(root?.qu
 function tick(root: ParentNode | null): void {
   if (document.hidden) return;
   const now = Date.now();
+  const thisYear = String(new Date(now).getFullYear());
   for (const page of stillsIn(root)) {
+    for (const year of page.querySelectorAll("[data-lp-year]")) if (year.textContent !== thisYear) year.textContent = thisYear;
     const target = Date.parse(page.querySelector("[data-lp-countdown]")?.getAttribute("data-target") ?? "");
     if (Number.isNaN(target)) continue;
     const numbers = remaining(target, now, page.querySelector('[data-unit="seconds"]') !== null);

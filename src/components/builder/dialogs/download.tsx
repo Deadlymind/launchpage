@@ -142,7 +142,7 @@ export function DownloadDialog({ busy, onZip, onClose }: { busy: boolean; onZip:
               <p>
                 <strong>{readiness(checks)}</strong>
               </p>
-              <Checklist levels={["stop"]} onJump={onClose} />
+              <Checklist levels={["stop"]} most={3} onJump={onClose} />
             </div>
           ) : null}
           <section className="way way-main">

@@ -40,11 +40,16 @@
 }
 .index {
   overflow: hidden auto;
+  scroll-padding-block: 8px 56px;
   border-inline-end: 2px solid var(--ink);
   overscroll-behavior: contain;
 }
 .inspector {
   border-inline-start: 2px solid var(--ink);
+}
+/* Messages stand above the band with the checks, on phones above the tabs. */
+:root:has(.builder) {
+  --k-toast-bottom: 84px;
 }
 [data-waiting] .stage {
   place-items: center;
@@ -176,23 +181,49 @@
   line-height: 1.2;
   letter-spacing: -0.015em;
 }
+.index-more {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--pad);
+  border: 0;
+  border-top: 2px solid var(--ink);
+  background: var(--sheet);
+  font-size: 19px;
+  font-stretch: 112%;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  cursor: pointer;
+}
+.index-more span {
+  margin-inline-end: auto;
+}
+.index-more:hover {
+  background: var(--orange);
+  color: #1f0b04;
+}
 .row {
   position: relative;
   display: flex;
   align-items: stretch;
   min-height: 44px;
-  padding-inline-end: 6px;
+  padding-inline-end: 2px;
 }
 .row-name,
 .row-add {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   min-width: 0;
   min-height: 44px;
   padding-block: 8px;
-  padding-inline: 30px 8px;
+  padding-inline: 29px 6px;
   border: 0;
   background: none;
   text-align: start;
@@ -205,8 +236,15 @@
   flex: none;
 }
 .row-name > span:not(.flag) {
+  display: -webkit-box;
   min-width: 0;
+  overflow: hidden;
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.row .icon-button {
+  width: 40px;
 }
 .row:hover {
   background: var(--over);
@@ -219,6 +257,7 @@
 .row [aria-current="true"],
 .row-add[aria-current="true"] {
   font-weight: 700;
+  letter-spacing: -0.012em;
 }
 .row[data-off] .row-name {
   color: var(--ink-2);
@@ -573,12 +612,15 @@
   outline: 4px solid var(--ink);
   outline-offset: 4px;
 }
+/* A name may use the gap beside its picture, but is not torn in two. */
 :is(.choice-pictures, .choice-wide) .choice-name {
   display: block;
   margin-top: 9px;
-  font-size: 14.5px;
+  overflow-wrap: normal;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.2;
+  letter-spacing: -0.015em;
 }
 :is(.choice-pictures, .choice-wide) input:checked ~ .choice-name {
   font-weight: 700;
@@ -810,7 +852,8 @@
   font-size: 14px;
   line-height: 1.2;
   text-align: start;
-  overflow-wrap: anywhere;
+  letter-spacing: -0.015em;
+  overflow-wrap: normal;
   cursor: pointer;
 }
 .palettes button > span {
@@ -882,9 +925,11 @@
   border: 0;
   background: none;
   text-align: start;
-  font-size: 14.5px;
+  overflow-wrap: normal;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.2;
+  letter-spacing: -0.015em;
   cursor: pointer;
 }
 .posters-small .picture {
@@ -1635,6 +1680,9 @@
   .tabs:empty {
     min-height: 60px;
   }
+  :root:has(.builder) {
+    --k-toast-bottom: calc(74px + env(safe-area-inset-bottom));
+  }
   .tabs button {
     position: relative;
     display: grid;
@@ -1737,6 +1785,10 @@
   .posters-small {
     --w: 98;
   }
+  :is(.choice-pictures, .choice-wide) .choice-name,
+  .posters-small button {
+    font-size: 13px;
+  }
   .palettes > div {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1751,6 +1803,6 @@
   }
   .choice-pictures > div,
   .posters-small {
-    --w: 84;
+    --w: 130;
   }
 }

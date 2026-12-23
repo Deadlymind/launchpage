@@ -32,8 +32,9 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
+import { calm } from "@/lib/hooks";
 import { LIMITS } from "@/lib/normalize";
 import { hasSwitch, isOn, partName, switched } from "@/lib/outline";
 import { applyPageType, PAGE_TYPES } from "@/lib/defaults";
@@ -96,6 +97,37 @@ function Row({ part, handle }: { part: string; handle?: ReactNode }) {
   );
 }
 
+/** How the page looks is below the edge of most windows. As long as it is, a strip at the edge says so and leads there. */
+function LookBelow({ rows }: { rows: RefObject<HTMLElement | null> }) {
+  useLocale();
+  const [below, setBelow] = useState(false);
+  useEffect(() => {
+    const element = rows.current;
+    const list = element?.closest(".index");
+    if (!element || !list) return;
+    const watch = new IntersectionObserver(([one]) => setBelow(!one.isIntersecting && one.boundingClientRect.top > list.getBoundingClientRect().top));
+    watch.observe(element);
+    return () => watch.disconnect();
+  }, [rows]);
+  if (!below) return null;
+  return (
+    <button
+      type="button"
+      className="index-more"
+      onClick={() => {
+        rows.current?.scrollIntoView({ block: "end", behavior: calm() ? "auto" : "smooth" });
+        rows.current?.querySelector("button")?.focus({ preventScroll: true });
+      }}
+    >
+      <span>Look</span>
+      {LOOK.map((id) => {
+        const Icon = ICONS[id];
+        return <Icon key={id} size={18} aria-hidden="true" />;
+      })}
+    </button>
+  );
+}
+
 /** `short` leaves out how the page looks: on a phone that has a tab of its own. */
 export function Contents({ short = false, onVersions }: { short?: boolean; onVersions?: () => void }) {
   useLocale();
@@ -103,6 +135,7 @@ export function Contents({ short = false, onVersions }: { short?: boolean; onVer
   const { parts, blocks } = config;
   const full = blocks.length >= LIMITS.blocks;
   const kind = PAGE_TYPES.find((one) => one.id === config.pageType);
+  const looks = useRef<HTMLDivElement>(null);
   return (
     <nav className="index-list" aria-label={t("Contents of the page")}>
       <Pick<PageType>
@@ -134,9 +167,11 @@ export function Contents({ short = false, onVersions }: { short?: boolean; onVer
       {short ? null : (
         <>
           <h2>Look</h2>
-          {LOOK.map((id) => (
-            <Row key={id} part={id} />
-          ))}
+          <div ref={looks}>
+            {LOOK.map((id) => (
+              <Row key={id} part={id} />
+            ))}
+          </div>
         </>
       )}
       <h2>When it is out</h2>
@@ -149,6 +184,7 @@ export function Contents({ short = false, onVersions }: { short?: boolean; onVer
           </button>
         </div>
       ) : null}
+      {short ? null : <LookBelow rows={looks} />}
     </nav>
   );
 }
