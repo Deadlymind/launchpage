@@ -1847,3 +1847,9 @@ html:not([lang="en"]) .index-more span {
 html:not([lang="en"]) .inspector-in > header h2 {
   font-size: 20px;
 }
+
+/* The names under the small posters stay whole. */
+html:not([lang="en"]) .posters-small button {
+  font-size: 12px;
+  letter-spacing: -0.02em;
+}
