@@ -3,7 +3,8 @@ import { newBlock, newItem } from "./blocks";
 import { runChecks, visibleSamples } from "./checks";
 import { oldConfig, oldSamples } from "./fixtures/old-project";
 import { hostingReadme, hostsFor } from "./hosting";
-import { coverFor, extremes, legible, pairsOf } from "./legibility";
+import type { Rgb } from "./colour";
+import { coverFor, extremes, legible, onPhoto, pairsOf } from "./legibility";
 import { addVersion, classicCount, classicLast, clearSavedWork, draftKey, fingerprint, listPages, notePage, packVersions, readPage, readVersions, removePage, takeClassic, thinned, unpackVersions, type Version, writePage } from "./projects";
 import { editDoc } from "./samples";
 import { applyPalette, NO_LOCKS, PALETTES, shuffle } from "./shuffle";
@@ -28,6 +29,41 @@ const now = Date.UTC(2031, 0, 1);
 const doc = (id = "minimalist") => docFromTemplate(id, { target: "2031-05-04T09:00" });
 const check = (config: PageConfig, samples = {}) => new Map(runChecks({ config, samples }, { now }).map((one) => [one.id, one]));
 const patched = (change: (config: PageConfig) => PageConfig) => change(doc().config);
+
+describe("a photo behind the page", () => {
+  const photo = { id: "img_2", name: "street.jpg", mime: "image/jpeg", dataUrl: "data:image/jpeg;base64,AA==" };
+  const night: Rgb[] = [[4, 6, 10], [20, 24, 32], [60, 66, 80]];
+  const everything: Rgb[] = [[0, 0, 0], [128, 128, 128], [255, 255, 255]];
+
+  it("gets a dark cover and white text where black text would need the photo hidden", () => {
+    const { design } = onPhoto(doc("minimalist").config, photo, everything);
+    expect(design.background).toMatchObject({ kind: "image", image: photo, overlayColor: "#140d0a" });
+    expect(design.textColor).toBe("#ffffff");
+    // White needs a ground no lighter than #767676. Over a white part of the photo that takes a cover of 58 percent.
+    const lightest = 255 - (255 - 13) * (design.background.overlayOpacity / 100);
+    expect(lightest).toBeLessThanOrEqual(118);
+    expect(design.background.overlayOpacity).toBeLessThanOrEqual(70);
+  });
+
+  it("keeps the colours of a dark page on a dark photo", () => {
+    const { config } = doc("dark-tech");
+    const { design } = onPhoto(config, photo, night);
+    expect(design.textColor).toBe(config.design.textColor);
+    expect(design.background.overlayOpacity).toBeLessThanOrEqual(40);
+  });
+
+  it("leaves the cover alone that somebody set, as long as it does its work", () => {
+    const first = onPhoto(doc("minimalist").config, photo, everything);
+    const mine = { ...first, design: { ...first.design, background: { ...first.design.background, overlayOpacity: 90 } } };
+    expect(onPhoto(mine, { ...photo, id: "img_3" }, night).design.background.overlayOpacity).toBe(90);
+  });
+
+  it("notices white letters in a white field", () => {
+    const { config } = doc("dark-tech");
+    const weak = pairsOf({ ...config, design: { ...config.design, textColor: "#ffffff", surfaceStyle: "solid", surfaceColor: "#ffffff", surfaceOpacity: 100 } }).find((pair) => pair.ink === "textColor");
+    expect(weak?.ratio).toBe(1);
+  });
+});
 
 describe("another template for a page", () => {
   const start = doc("minimalist");

@@ -142,8 +142,9 @@ export const editJs = (token: string): string => `(function () {
       e.preventDefault();
       stop();
     }
-    if (e.ctrlKey || e.metaKey || /^(Escape|Delete|Backspace|\\?)$/.test(e.key)) {
-      if ((e.ctrlKey || e.metaKey) && /^[zysko]$/i.test(e.key)) e.preventDefault();
+    var moves = e.altKey && /^Arrow(Up|Down)$/.test(e.key);
+    if (e.ctrlKey || e.metaKey || moves || /^(Escape|Delete|Backspace|\\?)$/.test(e.key)) {
+      if (moves || (e.ctrlKey || e.metaKey) && /^[zysko]$/i.test(e.key)) e.preventDefault();
       send({ type: "key", key: e.key, shift: e.shiftKey, mod: e.ctrlKey || e.metaKey, alt: e.altKey });
     }
   });
@@ -170,6 +171,8 @@ export const editJs = (token: string): string => `(function () {
     while (a) { var gone = a; a = a.nextSibling; if (!gone.contains(editing)) from.removeChild(gone); }
   }
 
+  /* A part that was asked for before it was on the page, such as a new section */
+  var awaited = null;
   /* Brings a part into the piece of the window that nothing lies over */
   function reveal(el) {
     var r = el.getBoundingClientRect(), room = window.innerHeight - hidden, gap = Math.max(16, (room - r.height) / 2);
@@ -190,6 +193,8 @@ export const editJs = (token: string): string => `(function () {
       fresh.innerHTML = message.html;
       each([".lp-bg", ".lp-page"], function (name) { var now = document.querySelector(name), next = fresh.content.querySelector(name); if (now && next) work(now, next); });
       if (window.__LP_START__) window.__LP_START__();
+      var late = awaited && partsOf(awaited)[0];
+      if (late) { awaited = null; reveal(late); }
       frames();
     } else if (message.type === "time") {
       window.__LP_SIM__ = message.start === null ? null : { start: message.start, at: Date.now() };
@@ -198,6 +203,7 @@ export const editJs = (token: string): string => `(function () {
       if (message.part !== selected) stop();
       selected = message.part;
       var first = partsOf(selected)[0];
+      awaited = first ? null : selected;
       if (first && message.scroll) reveal(first);
       frames();
     } else if (message.type === "room") {

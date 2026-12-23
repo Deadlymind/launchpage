@@ -284,6 +284,41 @@ describe("a headline that fills the page", () => {
     expect(lines(fit("One\ntwo three", letters), ["wide", "both"])).toEqual(["One", "two three"]);
   });
 
+  it("keeps a number with the word it belongs to", () => {
+    const { words } = fit("Bakery No. 4 is being built", letters);
+    expect(words.map((word) => word.text)).toEqual(["Bakery", "No.\u00a04", "is", "being", "built"]);
+    // A year or a price is a word of its own.
+    expect(fit("Open in 2031", letters).words).toHaveLength(3);
+    expect(fit("Toaster 2 and 3D glasses", letters).words.map((word) => word.text)).toEqual(["Toaster\u00a02", "and", "3D", "glasses"]);
+  });
+
+  it("never gets wider than its longest word allows, in no size", () => {
+    const config = page();
+    const word = "Donaudampfschifffahrtsgesellschaft";
+    const css = drawPage({ ...config, content: { ...config.content, headline: `Die ${word} legt ab` }, design: { ...config.design, headlineScale: "lg" } }, { target: "inline", measure: letters }).css;
+    // Each letter is half as wide as it is high here, less the 0.042 that a sans serif is set closer.
+    expect(css).toContain(`--lp-word:${(word.length * (0.5 - 0.042)).toFixed(3)}`);
+    expect(css).toContain("calc(98cqi/var(--lp-word))");
+    // Japanese has no spaces: a line can be broken between its words.
+    const japanese = drawPage({ ...config, content: { ...config.content, headline: "新しい店が開きます新しい店が開きます" }, design: { ...config.design, headlineScale: "lg" } }, { target: "inline", measure: letters }).css;
+    expect(Number(/--lp-word:([\d.]+)/.exec(japanese)?.[1])).toBeLessThan(3);
+  });
+
+  it("keeps the words under the numbers whole and at least 12 px high", () => {
+    for (const [word, letterCount] of [["Seconds", 7], ["Sekunden", 8], ["Augenblicke der Ruhe", 11]] as const) {
+      const config = page("startup");
+      const { css } = drawPage({ ...config, countdown: { ...config.countdown, units: { ...config.countdown.units, seconds: word } } }, { target: "inline" });
+      const limit = Number(/@container \(max-width:(\d+)px\)\{\.lp-cd-units\{--lp-n:2/.exec(css)?.[1]);
+      const [, pad, wide] = /\.lp-cd-cap\{font-size:clamp\(\.62rem,calc\(\(100cqi\/var\(--lp-n\) - (\d+)px\)\/([\d.]+)\),1rem\)/.exec(css)?.map(Number) ?? [];
+      // Plus Jakarta Sans is 0.468 em wide on average. A word may be a third wider than that and still has to fit.
+      expect(wide).toBeGreaterThanOrEqual(letterCount * 0.468 * 1.33);
+      const sizeIn = (width: number, columns: number) => (width / columns - pad) / wide;
+      expect(sizeIn(limit + 1, 4)).toBeGreaterThanOrEqual(12);
+      expect(sizeIn(limit - 8, 4)).toBeLessThan(12);
+      expect(sizeIn(250, 2)).toBeGreaterThanOrEqual(12);
+    }
+  });
+
   it("splits Japanese between words, not inside them", () => {
     const text = "新しい店が開きます";
     const fitted = fit(text, (part) => Array.from(part).length);

@@ -36,8 +36,10 @@ export interface Used {
   parts: ReadonlySet<string>;
   blocks: ReadonlySet<BlockKind>;
   fitted: Fitted | null;
-  /** Of the countdown: how many numbers, how wide the widest is in em, and how long the longest caption is in letters. */
-  count: { units: number; number: number; caption: number };
+  /** The widest word of the headline in em. */
+  word: number;
+  /** Of the countdown: how many numbers, and in em how wide the widest is, the longest word under them, and all these words together. */
+  count: { units: number; number: number; caption: number; captions: number };
   photo?: string;
   fontFaces: string;
   notices: boolean;
@@ -61,6 +63,7 @@ export function buildCss(config: PageConfig, used: Used): string {
   const control = pill ? 999 : Math.round(radius * 0.75);
   const { layout } = design;
   const { fitted } = used;
+  const headlineSize = sizes[design.headlineScale === "fit" ? "xl" : design.headlineScale] ?? sizes.lg;
 
   const sections: (string | false | null)[] = [
     used.fontFaces,
@@ -102,6 +105,7 @@ ul{list-style:none}
 .lp-first{flex:1 0 auto;display:flex;flex-direction:column${used.blocks.size ? ";min-height:min(100vh,1100px);min-height:min(100dvh,1100px)" : ""}}
 .lp-main{flex:1;display:flex;flex-direction:column;justify-content:center;gap:clamp(26px,4.4vw,56px);padding:clamp(28px,4.6vw,64px) var(--lp-edge)}
 .lp-stack{display:flex;flex-direction:column;gap:clamp(22px,2.6vw,34px);width:100%;align-items:flex-start}
+${fitted ? "" : ".lp-intro,.lp-top{container-type:inline-size}"}
 .lp-intro{display:flex;flex-direction:column;gap:clamp(16px,2vw,26px);width:100%;${fitted ? "" : "max-width:940px;"}align-items:inherit}`,
     has("header") &&
       `.lp-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px;padding:clamp(20px,3vw,40px) var(--lp-edge) 0}
@@ -110,13 +114,13 @@ ul{list-style:none}
     has("label") &&
       `.lp-label{font-weight:600;font-size:1.0625rem;line-height:1.3}
 ${design.labelStyle === "tag" ? ".lp-label{background:var(--lp-accent);color:var(--lp-on-accent);padding:.32em .7em;border-radius:min(var(--lp-r-small),6px)}" : ""}${design.labelStyle === "pill" ? ".lp-label{display:flex;align-items:center;gap:.6em;border:1.5px solid var(--lp-line);border-radius:99px;padding:.3em .95em;font-size:.95rem}.lp-label::before{content:\"\";width:.55em;height:.55em;border-radius:50%;background:var(--lp-accent)}" : ""}`,
-    `.lp-headline{font-family:var(--lp-heading);font-weight:var(--lp-weight);font-size:${sizes[design.headlineScale === "fit" ? "xl" : design.headlineScale] ?? sizes.lg};line-height:${fitted ? leading(config) : 1.02};letter-spacing:${tracking(config)}em;text-wrap:balance;max-width:100%;overflow-wrap:anywhere;font-kerning:normal${design.headingUppercase ? ";text-transform:uppercase" : ""}}`,
+    `.lp-headline{font-family:var(--lp-heading);font-weight:var(--lp-weight);${fitted ? "" : `--lp-word:${used.word.toFixed(3)};`}font-size:${fitted ? headlineSize : `min(${headlineSize},calc(98cqi/var(--lp-word)))`};line-height:${fitted ? leading(config) : 1.02};letter-spacing:${tracking(config)}em;text-wrap:balance;max-width:100%;overflow-wrap:anywhere;font-kerning:normal${design.headingUppercase ? ";text-transform:uppercase" : ""}}`,
     // Each line is measured, so that the longest one is exactly as wide as the page.
     fitted &&
       `.lp-fit{container-type:inline-size;width:100%}
-.lp-fit .lp-headline{text-wrap:wrap;overflow-wrap:break-word;font-size:clamp(2.2rem,min(calc(98.5cqi/var(--lp-fw)),calc(56vh/var(--lp-fwl))),22rem);--lp-fw:${fitted.wide.width.toFixed(3)};--lp-fwl:${fitted.wide.lines};--lp-fn:${fitted.narrow.width.toFixed(3)};--lp-fnl:${fitted.narrow.lines}}
+.lp-fit .lp-headline{text-wrap:wrap;overflow-wrap:break-word;font-size:min(calc(98.5cqi/var(--lp-fw)),max(2.2rem,calc(56vh/var(--lp-fwl))),22rem);--lp-fw:${fitted.wide.width.toFixed(3)};--lp-fwl:${fitted.wide.lines};--lp-fn:${fitted.narrow.width.toFixed(3)};--lp-fnl:${fitted.narrow.lines}}
 .lp-n{display:none}
-@media (max-width:760px){.lp-fit .lp-headline{font-size:clamp(1.8rem,min(calc(98.5cqi/var(--lp-fn)),calc(62vh/var(--lp-fnl))),22rem)}.lp-n{display:inline}.lp-w{display:none}}`,
+@media (max-width:760px){.lp-fit .lp-headline{font-size:min(calc(98.5cqi/var(--lp-fn)),max(1.8rem,calc(62vh/var(--lp-fnl))),22rem)}.lp-n{display:inline}.lp-w{display:none}}`,
     has("desc") && `.lp-desc{font-size:clamp(1.125rem,1.55vw,1.375rem);line-height:1.45;color:var(--lp-muted);max-width:36em;text-wrap:pretty}`,
 
     /* Layouts */
@@ -146,10 +150,10 @@ ${design.labelStyle === "tag" ? ".lp-label{background:var(--lp-accent);color:var
     /* Frames */
     design.frame === "line" &&
       `.lp-page::before{content:"";position:absolute;inset:clamp(10px,1.4vw,20px);border:2px solid var(--lp-text);border-radius:var(--lp-r);pointer-events:none}
-.lp-first,.lp-footer{padding-inline:clamp(6px,1vw,16px)}.lp-first{padding-top:clamp(8px,1vw,14px)}.lp-footer{padding-bottom:clamp(26px,3vw,40px)}`,
+.lp-page{--lp-in:clamp(6px,1vw,16px);--lp-under:clamp(26px,3vw,40px)}.lp-first{padding-inline:var(--lp-in);padding-top:clamp(8px,1vw,14px)}`,
     design.frame === "double" &&
       `.lp-page::before{content:"";position:absolute;inset:clamp(18px,2vw,28px);border:1px solid var(--lp-accent);outline:3px solid var(--lp-accent);outline-offset:5px;border-radius:var(--lp-r);pointer-events:none}
-.lp-first,.lp-footer{padding-inline:clamp(14px,1.6vw,24px)}.lp-first{padding-top:clamp(16px,2vw,26px)}.lp-footer{padding-bottom:clamp(34px,3.6vw,50px)}`,
+.lp-page{--lp-in:clamp(14px,1.6vw,24px);--lp-under:clamp(34px,3.6vw,50px)}.lp-first{padding-inline:var(--lp-in);padding-top:clamp(16px,2vw,26px)}`,
     design.frame === "hazard" &&
       `.lp-page{padding-block:clamp(16px,2vw,30px)}
 .lp-page::before,.lp-page::after{content:"";position:absolute;inset-inline:0;top:0;height:clamp(16px,2vw,30px);background:repeating-linear-gradient(-45deg,var(--lp-text) 0 18px,var(--lp-ground) 18px 36px)}
@@ -222,11 +226,11 @@ ${layout === "centered" || layout === "card" ? ".lp-contact{justify-content:cent
 .lp-social a:hover{background:var(--lp-text);color:var(--lp-ground)}`,
     used.blocks.size > 0 && blocksCss(config, used.blocks),
     has("footer") &&
-      `.lp-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 28px;padding:18px var(--lp-edge) 22px;font-size:.95rem;color:var(--lp-muted)}
+      `.lp-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 28px;padding:18px calc(var(--lp-edge) + var(--lp-in,0px)) var(--lp-under,22px);font-size:.95rem;color:var(--lp-muted)}
 .lp-footer nav:not(.lp-social){display:flex;flex-wrap:wrap;gap:4px 22px}
 .lp-footer nav:not(.lp-social) a{padding:.3em 0;text-underline-offset:.25em}
 .lp-footer .lp-social a{width:44px;height:44px}
-${used.blocks.size ? ".lp-footer{background:var(--lp-ground);border-top:1.5px solid var(--lp-line)}" : ""}`,
+${layout === "centered" || layout === "card" ? ".lp-footer>:only-child{margin-inline:auto;text-align:center}" : ""}${used.blocks.size ? ".lp-footer{background:var(--lp-ground);border-top:1.5px solid var(--lp-line)}" : ""}`,
     used.notices &&
       `/* Only while editing: never part of an exported page. */
 .lp-notice{max-width:36em;width:100%;padding:12px 16px;border:2px dashed var(--lp-text);background:var(--lp-ground);color:var(--lp-text);font:400 .95rem/1.4 system-ui,sans-serif;text-align:start}
@@ -246,13 +250,21 @@ ${used.blocks.size ? ".lp-footer{background:var(--lp-ground);border-top:1.5px so
 /** Numbers and captions are sized from their count and length, so that they fit on every screen without a break inside a word. */
 function countdownCss(config: PageConfig, used: Used): string {
   const { countdownStyle: style } = config.design;
-  const { units, number, caption } = used.count;
-  const across = (pad: number, letter: number, by: number) => `calc((100cqi/${units} - ${pad}px)/${(letter * by).toFixed(3)})`;
-  const cap = (pad: number) => `clamp(.62rem,${across(pad, Math.max(4, caption), 0.58)},1rem)`;
+  const { units, number, caption, captions } = used.count;
+  const across = (pad: number, width: number) => `calc((100cqi/var(--lp-n) - ${pad}px)/${width.toFixed(3)})`;
+  const longest = Math.max(2, caption);
+  const cap = (pad: number) => `clamp(.62rem,${across(pad, longest)},1rem)`;
+  // In a row of four the words would be smaller than 12 px here: two and two then, and larger.
+  const pairs = (pad: number, columns: string, more = "") =>
+    units === 4 ? `\n@container (max-width:${Math.ceil(4 * (12 * longest + pad))}px){.lp-cd-units{--lp-n:2;grid-template-columns:${columns}}${more}}` : "";
+  const halves = "repeat(2,minmax(0,1fr))";
+  // On one line: the numbers share what the words and the gaps leave over.
+  const words = Math.ceil(captions * 17 + (units - 1) * 19);
+  const numbers = units * (number + 0.32);
   const centred = config.design.layout === "centered" || config.design.layout === "card";
   const common = `.lp-countdown{container-type:inline-size;width:100%;display:flex;flex-direction:column;gap:14px;align-items:inherit}
 .lp-cd-label{font-weight:600}
-.lp-cd-units{font-variant-numeric:tabular-nums;width:100%}
+.lp-cd-units{--lp-n:${units};font-variant-numeric:tabular-nums;width:100%}
 .lp-cd-num{display:block;font-family:var(--lp-heading);font-weight:var(--lp-weight);line-height:1;letter-spacing:-.03em}
 .lp-cd-cap{display:block;line-height:1.25;overflow-wrap:break-word}
 .lp-cd-date{color:var(--lp-muted)}
@@ -262,38 +274,39 @@ function countdownCss(config: PageConfig, used: Used): string {
     boxes: `${grid}
 .lp-cd-units{max-width:36em}
 .lp-cd-unit{padding:16px 6px 14px;background:var(--lp-panel);border:1.5px solid var(--lp-panel-line);border-radius:min(var(--lp-r),20px)}
-.lp-cd-num{font-size:clamp(1.4rem,${across(24, number, 1)},3.6rem)}
-.lp-cd-cap{font-size:${cap(24)};margin-top:6px}`,
+.lp-cd-num{font-size:clamp(1.4rem,${across(24, number)},3.6rem)}
+.lp-cd-cap{font-size:${cap(24)};margin-top:6px}${pairs(24, halves)}`,
     outline: `${grid}
 .lp-cd-units{max-width:36em}
 .lp-cd-unit{padding:16px 6px 14px;border:2px solid var(--lp-accent);border-radius:min(var(--lp-r),20px)}
-.lp-cd-num{color:var(--lp-accent);font-size:clamp(1.4rem,${across(24, number, 1)},3.6rem)}
-.lp-cd-cap{font-size:${cap(24)};margin-top:6px}`,
+.lp-cd-num{color:var(--lp-accent);font-size:clamp(1.4rem,${across(24, number)},3.6rem)}
+.lp-cd-cap{font-size:${cap(24)};margin-top:6px}${pairs(24, halves)}`,
     minimal: `.lp-cd-units{display:flex;gap:0;${centred ? "justify-content:center;" : ""}text-align:center}
 .lp-cd-unit{position:relative;padding-inline:clamp(8px,2.6cqi,22px)}
 .lp-cd-unit:first-child{padding-inline-start:${centred ? "clamp(8px,2.6cqi,22px)" : "0"}}
 .lp-cd-unit+.lp-cd-unit::before{content:":";position:absolute;inset-inline-start:0;top:0;transform:translateX(-50%);font:var(--lp-weight) var(--lp-cd)/1 var(--lp-heading)}
 [dir=rtl] .lp-cd-unit+.lp-cd-unit::before{transform:translateX(50%)}
-.lp-cd-units{--lp-cd:clamp(1.9rem,${across(30, number, 1)},4.6rem)}
+.lp-cd-units{--lp-cd:clamp(1.9rem,${across(30, number)},4.6rem)}
 .lp-cd-num{font-size:var(--lp-cd)}
-.lp-cd-cap{font-size:${cap(20)};margin-top:6px}`,
+.lp-cd-cap{font-size:${cap(20)};margin-top:6px}${pairs(20, "repeat(2,max-content)", `.lp-cd-units{display:grid;row-gap:14px}.lp-cd-unit:nth-child(odd){padding-inline-start:0}.lp-cd-unit:nth-child(odd)::before{display:none}`)}`,
     band: `${grid}
 .lp-cd-units{gap:0;border-block:2px solid var(--lp-rule)}
 .lp-cd-unit{padding:clamp(12px,1.8cqi,24px) 4px clamp(10px,1.4cqi,18px)}
 .lp-cd-unit+.lp-cd-unit{border-inline-start:2px solid var(--lp-rule)}
-.lp-cd-num{font-size:clamp(1.8rem,${across(20, number, 1.06)},15rem);color:var(--lp-accent);line-height:.95}
-.lp-cd-cap{font-size:${cap(16)};margin-top:8px}`,
+.lp-cd-num{font-size:clamp(1.8rem,${across(20, number * 1.06)},15rem);color:var(--lp-accent);line-height:.95}
+.lp-cd-cap{font-size:${cap(16)};margin-top:8px}${pairs(16, halves, `.lp-cd-unit:nth-child(3){border-inline-start:0}.lp-cd-unit:nth-child(n+3){border-top:2px solid var(--lp-rule)}.lp-cd-num{font-size:min(4.8rem,${across(20, number * 1.06)})}`)}`,
     flip: `${grid}
 .lp-cd-units{max-width:46em;perspective:700px}
-.lp-cd-num{position:relative;padding:.16em 0 .18em;background:var(--lp-text);color:var(--lp-ground);border-radius:min(var(--lp-r),14px);font-size:clamp(1.7rem,${across(16, number, 1.02)},7rem);overflow:hidden}
+.lp-cd-num{position:relative;padding:.16em 0 .18em;background:var(--lp-text);color:var(--lp-ground);border-radius:min(var(--lp-r),14px);font-size:clamp(1.7rem,${across(16, number * 1.02)},7rem);overflow:hidden}
 .lp-cd-num::after{content:"";position:absolute;inset-inline:0;top:50%;height:3px;margin-top:-1.5px;background:var(--lp-ground)}
 .lp-cd-num.is-new{animation:lp-flip .28s cubic-bezier(.3,.6,.3,1)}
-.lp-cd-cap{font-size:${cap(10)};margin-top:8px}
+.lp-cd-cap{font-size:${cap(10)};margin-top:8px}${pairs(10, halves, `.lp-cd-num{font-size:min(4rem,${across(16, number * 1.02)})}`)}
 @keyframes lp-flip{from{transform:rotateX(-70deg)}to{transform:none}}`,
     line: `.lp-cd-units{display:flex;flex-wrap:wrap;gap:.35em 1.1em;${centred ? "justify-content:center;" : ""}align-items:baseline}
 .lp-cd-unit{display:inline-flex;align-items:baseline;gap:.32em}
-.lp-cd-num{font-size:clamp(2rem,${across(0, number * 2.4, 1)},4rem)}
-.lp-cd-cap{font-size:1.0625rem}`,
+.lp-cd-num{font-size:clamp(2rem,calc((99cqi - ${words}px)/${numbers.toFixed(3)}),4rem)}
+.lp-cd-cap{font-size:1.0625rem}
+${units === 4 ? `@container (max-width:${Math.ceil(words + numbers * 32)}px){.lp-cd-units{display:grid;grid-template-columns:repeat(2,max-content);gap:.35em 1.6em}}` : ""}`,
   };
   return `${common}\n${looks[style] ?? looks.boxes}`;
 }
@@ -302,7 +315,7 @@ function blocksCss(config: PageConfig, kinds: ReadonlySet<BlockKind>): string {
   const has = (...some: BlockKind[]) => some.some((kind) => kinds.has(kind));
   return [
     `.lp-blocks{position:relative;background:var(--lp-ground)}
-.lp-block{padding:clamp(48px,8vw,120px) var(--lp-edge)}
+.lp-block{padding:clamp(48px,8vw,120px) calc(var(--lp-edge) + var(--lp-in,0px))}
 .lp-block>div{max-width:1240px;margin:0 auto}
 .lp-tone-tint{background:var(--lp-soft)}
 .lp-tone-accent{background:var(--lp-accent);color:var(--lp-on-accent);--lp-text:var(--lp-on-accent);--lp-muted:var(--lp-on-accent);--lp-rule:var(--lp-on-accent);--lp-line:color-mix(in srgb,var(--lp-on-accent) 40%,transparent)}

@@ -73,6 +73,7 @@ function SharePicture() {
     <>
       <Choice<Share>
         label="Picture for sharing"
+        place="seo.sharePicture"
         value={kind}
         onChange={choose}
         options={[
@@ -95,7 +96,7 @@ function SharePicture() {
           </div>
         </>
       ) : null}
-      {kind === "own" ? <PictureField label="Your picture" place="seo.sharePicture" asset={picture} most={1200} onChange={(sharePicture) => (setOwn(true), set({ sharePicture }))} hint={t("Best at 1200 × 630 pixels.")} /> : null}
+      {kind === "own" ? <PictureField label="Your picture" asset={picture} most={1200} onChange={(sharePicture) => (setOwn(true), set({ sharePicture }))} hint={t("Best at 1200 × 630 pixels.")} /> : null}
       {kind !== "none" && !isValidEndpoint(config.seo.siteUrl) ? (
         <Note tone="warn">
           <p>Other sites only show the picture when the page knows its own full address. Enter it above.</p>

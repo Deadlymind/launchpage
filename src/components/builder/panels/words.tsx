@@ -15,6 +15,7 @@ import { PictureField } from "../picture-field";
 import { ProgressPicture } from "../pictures";
 
 export function BrandPanel() {
+  useLocale();
   const { config } = useDesk();
   const set = useSet("brand");
   const { logo, logoHeight, showName } = config.brand;
@@ -78,6 +79,7 @@ function Headlines() {
 }
 
 export function IntroPanel() {
+  useLocale();
   const { config } = useDesk();
   const design = useSet("design");
   return (
@@ -155,6 +157,7 @@ export function ProgressPanel() {
 }
 
 export function HighlightsPanel() {
+  useLocale();
   const { config, edit } = useDesk();
   const change = (highlights: Highlight[], label?: string) => edit((now) => ({ ...now, content: { ...now.content, highlights } }), label);
   return (
@@ -187,6 +190,7 @@ export function ContactPanel() {
 }
 
 export function FooterPanel() {
+  useLocale();
   const { config, edit } = useDesk();
   const set = useSet("footer");
   const { links, showCredit } = config.footer;

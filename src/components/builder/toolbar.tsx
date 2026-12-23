@@ -23,13 +23,13 @@ interface Props {
   screen?: { device: Device; onDevice: (device: Device) => void; moment: Moment | null; onMoment: (moment: Moment) => void; onReplay: () => void };
 }
 
-/** Whether the work is safe. An untouched sample has nothing to store. */
+/** Whether the work is safe. An untouched example has nothing to store. */
 function Saved({ own, draft }: { own: boolean; draft: Draft }) {
   useLocale();
-  const text = draft.refused ? "Not saved" : !own ? "" : draft.pending || !draft.savedAt ? "Saving…" : "Saved";
+  const text = draft.refused ? "Not saved" : !own ? "Example" : draft.pending || !draft.savedAt ? "Saving…" : "Saved";
   return (
     <p className="bar-state" role="status" data-bad={draft.refused || undefined} title={draft.refused ? t("The browser does not let this site store anything. Export the project to keep it.") : undefined}>
-      {text ? t(text) : null}
+      {t(text)}
     </p>
   );
 }
@@ -38,7 +38,7 @@ export function Toolbar({ name, brand, onName, own, draft, history, onPages, onV
   useLocale();
   const { undo, redo, canUndo, canRedo } = history;
   return (
-    <div className="bar on-wall" role="toolbar" aria-label={t("Project")}>
+    <div className="bar on-wall" role="group" aria-label={t("Project")}>
       <button type="button" className="icon-button" aria-label={t("Your projects")} title={t("Your projects")} onClick={onPages}>
         <Files size={21} aria-hidden="true" />
       </button>

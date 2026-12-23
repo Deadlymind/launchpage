@@ -6,7 +6,7 @@ import { t } from "@/i18n";
 import { toast } from "@/kit";
 import { readFont } from "@/lib/assets";
 import { CUSTOM_FONT_PREFIX, FONTS, getFont } from "@/lib/fonts";
-import { type Ink, legible, pairsOf } from "@/lib/legibility";
+import { behindPage, type Ink, legible, pairsOf } from "@/lib/legibility";
 import { LIMITS } from "@/lib/normalize";
 import { applyPalette, type Locks, NO_LOCKS, PALETTES, shuffle } from "@/lib/shuffle";
 import { dressedAs, type Template, TEMPLATES } from "@/lib/templates";
@@ -289,7 +289,7 @@ export function BackgroundPanel() {
       ) : null}
       {background.kind === "image" ? (
         <>
-          <PictureField label="Background image" asset={background.image} most={2400} onChange={(image) => set({ image })} hint={t("Large photos are resized to 2400px and compressed. Bundled into the ZIP.")} />
+          <PictureField label="Background image" asset={background.image} most={2400} onChange={(image) => (image ? void behindPage(image).then((change) => edit(change)) : set({ image }))} hint={t("Large photos are resized to 2400px and compressed. Bundled into the ZIP.")} />
           <Colour label="Colour over the photo" value={background.overlayColor} onChange={(overlayColor) => set({ overlayColor })} />
           <Amount label="How much of it" place="background.overlayOpacity" value={background.overlayOpacity} min={0} max={100} unit="%" onChange={(overlayOpacity) => set({ overlayOpacity })} />
           <Amount label="Blur" value={background.blur} min={0} max={24} unit="px" onChange={(blur) => set({ blur })} />
@@ -315,6 +315,7 @@ const FRAME_NAMES: Record<FrameKind, string> = { none: "None", line: "Line", dou
 const SURFACE_NAMES: Record<SurfaceStyle, string> = { glass: "Glass", solid: "Solid", outline: "Outline", none: "None" };
 
 export function LayoutPanel() {
+  useLocale();
   const { config } = useDesk();
   const set = useSet("design");
   const { layout, frame, surfaceStyle, radius } = config.design;

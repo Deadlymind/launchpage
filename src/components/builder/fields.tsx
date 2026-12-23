@@ -1,7 +1,7 @@
 "use client";
 // The fields of the workspace. Each is an ordinary form control with its name
 // above it; what is typed stays as typed until the field is left.
-import { type ReactNode, useId, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { t } from "@/i18n";
 import { withTexts } from "@/lib/samples";
 import { useLocale } from "@/use-locale";
@@ -45,6 +45,7 @@ export interface TextProps {
 }
 
 export function Text({ label, value, onChange, place, hint, placeholder, long, code, type = "text", bad, best, max }: TextProps) {
+  useLocale();
   const id = useId();
   const shared = {
     id,
@@ -73,6 +74,7 @@ export function Words({ place, ...rest }: Omit<TextProps, "value" | "onChange" |
 
 /** A slider and a field for the same number. */
 export function Amount({ label, value, onChange, min, max, step = 1, unit = "", place }: { label: string; value: number; onChange: (value: number) => void; min: number; max: number; step?: number; unit?: string; place?: string }) {
+  useLocale();
   const id = useId();
   const [typed, setTyped] = useState<string | null>(null);
   const take = (text: string) => {
@@ -86,12 +88,21 @@ export function Amount({ label, value, onChange, min, max, step = 1, unit = "", 
     if (typed?.trim() && Number.isFinite(number)) onChange(Math.min(max, Math.max(min, number)));
     setTyped(null);
   };
+  const press = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") leave();
+    const by = event.key === "ArrowUp" ? step : event.key === "ArrowDown" ? -step : 0;
+    if (!by || event.altKey) return;
+    event.preventDefault();
+    setTyped(null);
+    // Steps of 0.1 would add up to 1.2000000000000002.
+    onChange(Number(Math.min(max, Math.max(min, value + by)).toFixed(2)));
+  };
   return (
     <Field label={label} id={id}>
       <div className="amount">
         <input type="range" aria-label={t(label)} min={min} max={max} step={step} value={value} onChange={(event) => onChange(event.target.valueAsNumber)} />
         <span className="amount-number">
-          <input id={id} data-place={place} className="num" inputMode="decimal" value={typed ?? String(value)} onChange={(event) => take(event.target.value)} onBlur={leave} onKeyDown={(event) => event.key === "Enter" && leave()} />
+          <input id={id} data-place={place} className="num" inputMode="decimal" value={typed ?? String(value)} onChange={(event) => take(event.target.value)} onBlur={leave} onKeyDown={press} />
           <span aria-hidden="true">{unit}</span>
         </span>
       </div>
@@ -108,6 +119,7 @@ const hexOf = (text: string): string | null => {
 
 /** A colour to pick or to type. */
 export function Colour({ label, value, onChange, place, side, hint }: { label: string; value: string; onChange: (value: string) => void; place?: string; side?: ReactNode; hint?: ReactNode }) {
+  useLocale();
   const id = useId();
   const [typed, setTyped] = useState<string | null>(null);
   const wrong = typed !== null && !hexOf(typed);
@@ -142,6 +154,7 @@ export function Colour({ label, value, onChange, place, side, hint }: { label: s
 }
 
 export function Pick<T extends string>({ label, value, options, onChange, side, hint, place }: { label: string; value: T; options: readonly { value: T; label: string }[]; onChange: (value: T) => void; side?: ReactNode; hint?: ReactNode; place?: string }) {
+  useLocale();
   const id = useId();
   return (
     <Field label={label} id={id} side={side} hint={hint} hintId={`${id}-hint`}>
@@ -157,7 +170,7 @@ export function Pick<T extends string>({ label, value, options, onChange, side, 
 }
 
 /** A few options next to each other, with words or with pictures. */
-export function Choice<T extends string>({ label, value, options, onChange, look = "words", hint }: { label: string; value: T; options: readonly { value: T; label: string; picture?: ReactNode }[]; onChange: (value: T) => void; look?: "words" | "pictures" | "wide"; hint?: ReactNode }) {
+export function Choice<T extends string>({ label, value, options, onChange, look = "words", hint, place }: { label: string; value: T; options: readonly { value: T; label: string; picture?: ReactNode }[]; onChange: (value: T) => void; look?: "words" | "pictures" | "wide"; hint?: ReactNode; place?: string }) {
   useLocale();
   const name = useId();
   return (
@@ -166,7 +179,7 @@ export function Choice<T extends string>({ label, value, options, onChange, look
       <div>
         {options.map((one) => (
           <label key={one.value}>
-            <input type="radio" className="unseen" name={name} checked={one.value === value} onChange={() => onChange(one.value)} />
+            <input type="radio" className="unseen" name={name} data-place={one.value === value ? place : undefined} checked={one.value === value} onChange={() => onChange(one.value)} />
             {one.picture ? <span className="choice-picture">{one.picture}</span> : null}
             <span className="choice-name">{t(one.label)}</span>
           </label>

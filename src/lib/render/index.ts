@@ -11,7 +11,7 @@ import { blocksHtml } from "./blocks";
 import { type Context, esc } from "./context";
 import { buildCss, leading, tracking } from "./css";
 import { EDIT_CSS, editJs } from "./edit-script";
-import { fit, guess, type Measure } from "./fit";
+import { fit, guess, type Measure, wordsOf } from "./fit";
 import { brandHtml, descriptionHtml, drawPart, footerHtml, headlineHtml, headlineOf, labelHtml, remaining, socialHtml } from "./parts";
 import { runtimeJs } from "./runtime";
 import { extFor, isValidEndpoint, slug } from "./urls";
@@ -81,6 +81,11 @@ export function fitHeadline(config: PageConfig, measure?: Measure) {
   return config.design.headlineScale === "fit" && text.split(/\s+/).length <= 14 ? fit(text, setWidth(config, measure), leading(config)) : null;
 }
 
+/** The widest word of the headline in em: no line can be narrower. */
+export function longestWord(config: PageConfig, measure?: Measure): number {
+  return Math.max(...wordsOf(headlineOf(config)).map(setWidth(config, measure)));
+}
+
 const beside: Partial<Record<PageConfig["design"]["layout"], readonly PartId[]>> = {
   split: ["countdown", "form"],
   poster: ["status", "countdown", "progress", "form", "highlights"],
@@ -130,9 +135,14 @@ function countOf(config: PageConfig, now: number, measure: Measure) {
   const units = countdown.showSeconds ? 4 : 3;
   const [days] = remaining(zonedToEpoch(countdown.target, countdown.timezone) || now, now, countdown.showSeconds);
   const number = Math.max(...["0", "4", "8"].map((digit) => measure(digit.repeat(Math.max(2, days.length)))));
-  const wide = (text: string) => Array.from(text).reduce((sum, letter) => sum + ((letter.codePointAt(0) ?? 0) > 0x2e80 ? 1.7 : 1), 0);
+  const { bodyFont } = config.design;
+  const font = bodyFont.startsWith(CUSTOM_FONT_PREFIX) ? { category: "sans", width: 0.5 } : getFont(bodyFont);
+  // A little too wide rather than too narrow: a letter too many would break the word.
+  const letter = font.category === "mono" ? font.width : font.width * 1.35;
+  const wide = (text: string) => Array.from(text).reduce((sum, one) => sum + ((one.codePointAt(0) ?? 0) > 0x2e80 ? 1.05 : letter), 0);
   const { days: d, hours, minutes, seconds } = countdown.units;
-  return { units, number, caption: Math.max(...[d, hours, minutes, ...(countdown.showSeconds ? [seconds] : [])].map(wide)) };
+  const captions = [d, hours, minutes, ...(countdown.showSeconds ? [seconds] : [])];
+  return { units, number, caption: Math.max(...captions.flatMap((one) => one.split(/\s+/)).map(wide)), captions: captions.reduce((sum, one) => sum + wide(one), 0) };
 }
 
 function fontFace(family: string, address: string, weight: string, range = ""): string {
@@ -176,7 +186,7 @@ export function drawPage(config: PageConfig, options: DrawOptions): Drawn {
   const blocks = blocksHtml(ctx);
   const footer = footerHtml(ctx);
   const html = `${backgroundHtml(design, photo !== null)}\n<div class="lp-page">\n${first}\n${blocks}${footer}\n</div>`;
-  const css = buildCss(config, { parts: ctx.parts, blocks: ctx.blocks, fitted: ctx.fitted, count: countOf(config, now, measure), photo: photoUrl, fontFaces: "", notices: ctx.notices });
+  const css = buildCss(config, { parts: ctx.parts, blocks: ctx.blocks, fitted: ctx.fitted, word: longestWord(config, options.measure), count: countOf(config, now, measure), photo: photoUrl, fontFaces: "", notices: ctx.notices });
   return {
     html,
     css,

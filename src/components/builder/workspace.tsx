@@ -9,6 +9,7 @@ import { type Check, runChecks } from "@/lib/checks";
 import { buildZip, configIn, fileBaseName } from "@/lib/export";
 import { useMedia, useNow, useSize } from "@/lib/hooks";
 import { usePhoto, useTypefaces } from "@/lib/hooks-page";
+import { behindPage } from "@/lib/legibility";
 import { normalizeConfig } from "@/lib/normalize";
 import { partName } from "@/lib/outline";
 import { addVersion, draftKey, nameOf, newPageId, notePage, type PageMeta, readSaved, type Saved, setLastPage, sizeOf, type Why, writePage } from "@/lib/projects";
@@ -47,7 +48,7 @@ function usePage(opening: Opening) {
   const { id } = opening;
   const lang = useLocale();
   const history = useHistory<Doc>(() => ({ config: opening.saved.config, samples: opening.saved.samples }));
-  const { value: doc, set, amend, reset } = history;
+  const { value: doc, set, amend, reset, undo: undoStep, redo: redoStep } = history;
   const [name, setName] = useState(opening.saved.name);
   const [own, setOwn] = useState(opening.own);
   const now = useRef({ doc, name, own });
@@ -118,12 +119,31 @@ function usePage(opening: Opening) {
     setOwn(true);
   }, [id, opening.stored]);
 
+  /** Goes up with everything that is done to the page. */
+  const turn = useRef(0);
   const edit = useCallback(
     (change: Change, label?: string) => {
+      turn.current += 1;
       touch();
       set((page) => editDoc(page, change), label);
     },
     [set, touch],
+  );
+  const undo = useCallback(() => {
+    turn.current += 1;
+    undoStep();
+  }, [undoStep]);
+  const redo = useCallback(() => {
+    turn.current += 1;
+    redoStep();
+  }, [redoStep]);
+  /** For the Undo in a message: takes back the change just made, and nothing else if more has been done since. */
+  const takeBack = useCallback(
+    (inverse: Change) => {
+      const made = turn.current;
+      return () => (turn.current === made ? undo() : edit(inverse));
+    },
+    [edit, undo],
   );
   const rename = useCallback(
     (next: string | null) => {
@@ -142,7 +162,8 @@ function usePage(opening: Opening) {
     },
     [id],
   );
-  return { id, doc, name, own, saved, draft, history, edit, rename, keep, forget, now };
+  const { canUndo, canRedo } = history;
+  return { id, doc, name, own, saved, draft, steps: useMemo(() => ({ undo, redo, canUndo, canRedo }), [undo, redo, canUndo, canRedo]), edit, takeBack, rename, keep, forget, now };
 }
 
 /** The sheet over the lower half of the page on a phone. It says how much of the page it covers. */
@@ -161,12 +182,11 @@ function Sheet({ onHeight, children }: { onHeight: (height: number) => void; chi
 }
 
 export function Workspace({ opening, news, onOpen }: { opening: Opening; news: readonly PageMeta[]; onOpen: (opening: Opening) => void }) {
-  useLocale();
+  const lang = useLocale();
   const compact = useMedia("(max-width: 799px)");
   const wide = useMedia("(min-width: 1180px)");
-  const { id, doc, name, own, saved, draft, history, edit, rename, keep, forget, now } = usePage(opening);
+  const { id, doc, name, own, saved, draft, steps, edit, takeBack, rename, keep, forget, now } = usePage(opening);
   const { config } = doc;
-  const { undo, redo, canUndo, canRedo } = history;
 
   const [chosen, setChosen] = useState(opening.part);
   // A section can disappear while it is open, for example through Undo.
@@ -177,7 +197,10 @@ export function Workspace({ opening, news, onOpen }: { opening: Opening; news: r
   const [tab, setTab] = useState<Tab | null>(opening.part === "template" ? "look" : null);
   const [covered, setCovered] = useState(0);
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const [device, setDevice] = useState<Device>("desktop");
+  // A screen that stands upright has little room for a wide page.
+  const upright = useMedia("(orientation: portrait)");
+  const [picked, setDevice] = useState<Device | null>(null);
+  const device = picked ?? (upright ? "tablet" : "desktop");
   const [moment, setMoment] = useState<Moment>("real");
   const [replay, setReplay] = useState(0);
 
@@ -194,7 +217,10 @@ export function Workspace({ opening, news, onOpen }: { opening: Opening; news: r
   const photo = usePhoto(config);
   const measured = useTypefaces(useMemo(() => [config], [config]));
   const minute = useNow(60_000, 0);
-  const checks = useMemo(() => runChecks(later, { now: minute, photo, size: readableSize }), [later, minute, photo]);
+  const checks = useMemo(() => {
+    void lang; // What they say is in the language of the visitor.
+    return runChecks(later, { now: minute, photo, size: readableSize });
+  }, [later, minute, photo, lang]);
   const texts = useMemo(() => textsOf(config), [config]);
 
   const makeCard = useCallback(async () => {
@@ -214,13 +240,28 @@ export function Workspace({ opening, news, onOpen }: { opening: Opening; news: r
   );
   const drop = useCallback(
     (block: string) => {
-      const gone = partName(now.current.doc.config, `block.${block}`);
+      const { config: before, samples } = now.current.doc;
+      const place = before.blocks.findIndex((one) => one.id === block);
+      if (place < 0) return;
+      const gone = before.blocks[place];
+      const texts = [`block.${block}.`, ...gone.items.map((one) => `item.${one.id}.`)];
       edit((page_) => ({ ...page_, blocks: page_.blocks.filter((one) => one.id !== block) }));
       setChosen("intro");
       setInside(false);
-      toast(t("{name} deleted", { name: gone }), { action: { label: t("Undo"), onClick: undo } });
+      toast(t("{name} deleted", { name: partName(before, `block.${block}`) }), {
+        action: {
+          label: t("Undo"),
+          onClick: takeBack((page_) =>
+            page_.blocks.some((one) => one.id === block)
+              ? page_
+              : { config: { ...page_, blocks: [...page_.blocks.slice(0, place), gone, ...page_.blocks.slice(place)] }, samples: Object.fromEntries(Object.entries(samples).filter(([key]) => texts.some((start) => key.startsWith(start)))) },
+          ),
+        },
+      });
+      // The button that did it is gone with the section.
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('.bench [aria-current="true"]')?.focus());
     },
-    [edit, now, undo],
+    [edit, now, takeBack],
   );
   const desk = useMemo<Desk>(() => ({ doc, config, texts, edit, part, open, checks, mend, makeCard, photo, measured, keep, drop }), [doc, config, texts, edit, part, open, checks, mend, makeCard, photo, measured, keep, drop]);
 
@@ -259,10 +300,13 @@ export function Workspace({ opening, news, onOpen }: { opening: Opening; news: r
   };
   const placePhoto = async (file: File) => {
     try {
-      const image = await readImage(file, 2400);
-      edit((page_) => ({ ...page_, design: { ...page_.design, background: { ...page_.design.background, kind: "image", image } } }));
+      const change = await behindPage(await readImage(file, 2400));
+      const { background, textColor, mutedColor, accentColor, accentTextColor, surfaceColor } = now.current.doc.config.design;
+      edit(change);
       open("background");
-      toast.success(t("The picture is behind your page now"), { action: { label: t("Undo"), onClick: undo } });
+      toast.success(t("The picture is behind your page now"), {
+        action: { label: t("Undo"), onClick: takeBack((page_) => ({ ...page_, design: { ...page_.design, background, textColor, mutedColor, accentColor, accentTextColor, surfaceColor } })) },
+      });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("Could not read file"));
     }
@@ -302,10 +346,12 @@ export function Workspace({ opening, news, onOpen }: { opening: Opening; news: r
   const step = (by: number) =>
     edit((page_) => (blocks >= 0 ? { ...page_, blocks: moved(page_.blocks, place, place + by) } : { ...page_, parts: moved(page_.parts, place, place + by) }));
   const group = t("Page");
+  // A window over the workspace has the keyboard for itself.
+  const free = dialog === null;
   const parts = ["brand", ...config.parts, ...config.blocks.map((one) => `block.${one.id}`), "footer", ...LOOK, "search"];
   const commands: Listed[] = [
-    { id: "undo", title: t("Undo"), group, keys: "mod+z", when: canUndo, run: undo },
-    { id: "redo", title: t("Redo"), group, keys: ["mod+shift+z", "mod+y"], when: canRedo, run: redo },
+    { id: "undo", title: t("Undo"), group, keys: "mod+z", when: steps.canUndo, run: steps.undo },
+    { id: "redo", title: t("Redo"), group, keys: ["mod+shift+z", "mod+y"], when: steps.canRedo, run: steps.redo },
     { id: "zip", title: t("Download ZIP"), group, keys: "mod+s", run: () => void zip() },
     { id: "import", title: t("Import project…"), group, keys: "mod+o", run: intake.pick },
     { id: "download", title: t("Download and put online"), group, run: () => setDialog("download") },
@@ -313,11 +359,11 @@ export function Workspace({ opening, news, onOpen }: { opening: Opening; news: r
     { id: "pages", title: t("Your projects"), group, run: () => setDialog("pages") },
     { id: "new", title: t("New project"), group, run: () => onOpen(blank()) },
     { id: "versions", title: t("Versions"), group, run: () => setDialog("versions") },
-    { id: "up", title: t("Move the selected part up"), group: t("Sections"), keys: "alt+up", when: place > 0, run: () => step(-1) },
-    { id: "down", title: t("Move the selected part down"), group: t("Sections"), keys: "alt+down", when: place >= 0 && place < (blocks >= 0 ? config.blocks : config.parts).length - 1, run: () => step(1) },
-    { id: "delete", title: t("Delete the section"), group: t("Sections"), keys: ["delete", "backspace"], when: blocks >= 0, run: () => drop(part.slice(6)) },
+    { id: "up", title: t("Move the selected part up"), group: t("Sections"), keys: "alt+up", when: free && place > 0, run: () => step(-1) },
+    { id: "down", title: t("Move the selected part down"), group: t("Sections"), keys: "alt+down", when: free && place >= 0 && place < (blocks >= 0 ? config.blocks : config.parts).length - 1, run: () => step(1) },
+    { id: "delete", title: t("Delete the section"), group: t("Sections"), keys: ["delete", "backspace"], when: free && blocks >= 0, run: () => drop(part.slice(6)) },
     { id: "add", title: t("Add a section"), group: t("Sections"), run: () => open("add") },
-    { id: "close", title: t("Close the panel"), group: t("Sections"), keys: "escape", onlyKeys: true, when: compact ? tab !== null : !wide && inside, run: () => (compact ? setTab(null) : back()) },
+    { id: "close", title: t("Close the panel"), group: t("Sections"), keys: "escape", onlyKeys: true, when: free && (compact ? tab !== null : !wide && inside), run: () => (compact ? setTab(null) : back()) },
     ...parts.map((one) => ({ id: `part.${one}`, title: t("Go to {name}", { name: partName(config, one) }), group: t("Sections"), run: () => open(one) })),
   ];
   useCommands(commands);
@@ -347,7 +393,7 @@ export function Workspace({ opening, news, onOpen }: { opening: Opening; news: r
           onName={rename}
           own={own}
           draft={draft}
-          history={history}
+          history={steps}
           onPages={() => setDialog("pages")}
           onVersions={versions}
           onPreview={() => setDialog("preview")}

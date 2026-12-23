@@ -57,9 +57,11 @@ export interface Pair {
 
 /** Every pair of colours in which this page prints text. */
 export function pairsOf(config: PageConfig, photo?: readonly Rgb[]): Pair[] {
-  const { design, content, countdown, blocks } = config;
+  const { design, content, countdown, form, blocks } = config;
   const behind = groundsOf(design, photo);
-  const panels = design.layout === "card" || design.layout === "split" || (design.countdownStyle === "boxes" && countdown.enabled) ? panelsOf(design, behind) : [];
+  // Glass and solid surfaces lie under the field of the form as well.
+  const field = form.enabled && (design.surfaceStyle === "glass" || design.surfaceStyle === "solid");
+  const panels = field || design.layout === "card" || design.layout === "split" || (design.countdownStyle === "boxes" && countdown.enabled) ? panelsOf(design, behind) : [];
   const shown = blocks.filter((block) => !block.hidden);
   const flat = rgb(groundOf(design));
   const below = shown.flatMap((block) => (block.tone === "page" ? [flat] : block.tone === "tint" ? [blend(rgb(design.textColor), flat, 0.07)] : []));
@@ -101,6 +103,31 @@ export function coverFor(config: PageConfig, photo: readonly Rgb[]): number | nu
   return null;
 }
 
+/** White on a dark cover: what a photo gets whose light parts the page's own colours cannot stand on. */
+const NIGHT = { ground: "#140d0a", text: "#ffffff", muted: "#ece5e0" };
+
+/**
+ * The page with a photo behind it, under the thinnest cover on which everything can be read. If the page's own colour
+ * would have to hide most of the photo, the cover turns dark and the text white.
+ */
+export function onPhoto(config: PageConfig, image: Asset, photo: readonly Rgb[]): PageConfig {
+  const { design } = config;
+  const { background } = design;
+  const reads = (page: PageConfig) => pairsOf(page, photo).every((pair) => pair.ratio >= pair.wanted);
+  const kept: PageConfig = { ...config, design: { ...design, background: { ...background, kind: "image", image } } };
+  // One photo in place of another: what somebody set for it stays, as long as it does its work.
+  if (background.kind === "image" && background.image && reads(kept)) return kept;
+  const under = (overlayColor: string, ink: Partial<Design>) => {
+    const page: PageConfig = { ...kept, design: { ...kept.design, ...ink, background: { ...kept.design.background, overlayColor, overlayOpacity: 20 } } };
+    const cover = coverFor(page, photo);
+    return cover === null ? null : { cover, page: { ...page, design: { ...page.design, background: { ...page.design.background, overlayOpacity: cover } } } };
+  };
+  const own = under(groundOf(design), {});
+  const night = under(NIGHT.ground, { textColor: NIGHT.text, mutedColor: NIGHT.muted, surfaceColor: design.surfaceStyle === "solid" ? NIGHT.ground : NIGHT.text });
+  if (own && (own.cover <= 60 || !night || night.cover >= own.cover)) return own.page;
+  return night?.page ?? { ...kept, design: { ...kept.design, ...legible(kept, photo) } };
+}
+
 /** The darkest and the brightest tenth of a picture, and its average. */
 export function extremes(pixels: Uint8ClampedArray): Rgb[] {
   const all: Rgb[] = [];
@@ -130,4 +157,10 @@ export function photoGrounds(asset: Asset): Promise<Rgb[]> {
   })().catch((): Rgb[] => []);
   looked.set(asset.id, look);
   return look;
+}
+
+/** The change that puts a picture behind a page, so that the text on it can be read. */
+export async function behindPage(image: Asset): Promise<(config: PageConfig) => PageConfig> {
+  const photo = await photoGrounds(image);
+  return (config) => onPhoto(config, image, photo);
 }

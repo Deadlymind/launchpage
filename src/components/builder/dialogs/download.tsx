@@ -79,9 +79,12 @@ function OneFile({ onKeep }: { onKeep: () => void }) {
 }
 
 function Hosting() {
-  useLocale();
+  const lang = useLocale();
   const { config } = useDesk();
-  const hosts = useMemo(() => hostsFor(config), [config]);
+  const hosts = useMemo(() => {
+    void lang; // Some of the names are words.
+    return hostsFor(config);
+  }, [config, lang]);
   const [chosen, setChosen] = useState(hosts[0].id);
   const host: Host = hosts.find((one) => one.id === chosen) ?? hosts[0];
   return (

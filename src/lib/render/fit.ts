@@ -20,7 +20,7 @@ export function guess(font: Pick<FontOption, "width" | "category" | "id">, weigh
   const heavy = 1.02 + Math.max(0, weight - 400) / 2600;
   return (text) => {
     let sum = 0;
-    for (const letter of text) {
+    for (const letter of text.replaceAll("\u00a0", " ")) {
       const code = letter.codePointAt(0) ?? 0;
       if (code > 0x2e80) sum += 1;
       else if (font.category === "mono") sum += font.width;
@@ -42,24 +42,27 @@ interface Token {
   glue: string;
 }
 
+/** Keeps a short number with the word before it: "No. 4" and "Toaster 2" are one thing. */
+export const bound = (text: string): string => text.replace(/(\S)[^\S\n]+(?=\p{Nd}{1,3}(?![\p{L}\p{N}]))/gu, "$1\u00a0");
+
 const withoutSpaces = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/;
 
 function tokens(text: string): Token[] {
-  return text
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .flatMap((word): Token[] => {
-      if (!withoutSpaces.test(word) || typeof Intl.Segmenter === "undefined") return [{ text: word, glue: " " }];
-      const parts: string[] = [];
-      for (const { segment } of new Intl.Segmenter("ja", { granularity: "word" }).segment(word)) {
-        // A mark such as 。 stays with the word before it.
-        if (parts.length && !/[\p{L}\p{N}]/u.test(segment)) parts[parts.length - 1] += segment;
-        else parts.push(segment);
-      }
-      return parts.map((part, at) => ({ text: part, glue: at ? "" : " " }));
-    });
+  const words = bound(text).split(/[^\S\u00a0]+/).filter(Boolean);
+  return words.flatMap((word): Token[] => {
+    if (!withoutSpaces.test(word) || typeof Intl.Segmenter === "undefined") return [{ text: word, glue: " " }];
+    const parts: string[] = [];
+    for (const { segment } of new Intl.Segmenter("ja", { granularity: "word" }).segment(word)) {
+      // A mark such as 。 stays with the word before it.
+      if (parts.length && !/[\p{L}\p{N}]/u.test(segment)) parts[parts.length - 1] += segment;
+      else parts.push(segment);
+    }
+    return parts.map((part, at) => ({ text: part, glue: at ? "" : " " }));
+  });
 }
+
+/** The words that a line can be broken between. */
+export const wordsOf = (text: string): string[] => tokens(text).map((word) => word.text);
 
 const joined = (words: readonly Token[]): string => words.map((word, at) => (at ? word.glue : "") + word.text).join("");
 

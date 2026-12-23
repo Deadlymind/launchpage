@@ -115,7 +115,7 @@ function rules(design: Design, one: string, other: string): Record<AnimationKind
     shapes: `.lp-shapes i{position:absolute;display:block;animation:lp-sway ${lasts(11)} ease-in-out infinite alternate}
 .lp-shapes i:nth-child(1){width:46vmin;height:46vmin;inset-inline-end:-9vmin;top:-11vmin;border-radius:50%;background:var(--lp-c1)}
 .lp-shapes i:nth-child(2){width:38vmin;height:19vmin;inset-inline-end:16vmin;bottom:0;border-radius:19vmin 19vmin 0 0;background:var(--lp-c2);animation-duration:${lasts(17)}}
-.lp-shapes i:nth-child(3){width:25vmin;height:50vmin;inset-inline-end:0;bottom:15vmin;border-start-start-radius:25vmin;border-end-start-radius:25vmin;background:${thirdColour(design)};animation-duration:${lasts(14)};animation-direction:alternate-reverse}
+.lp-shapes i:nth-child(3){width:27vmin;height:50vmin;inset-inline-end:-2vmin;bottom:15vmin;border-start-start-radius:25vmin;border-end-start-radius:25vmin;background:${thirdColour(design)};animation-duration:${lasts(14)};animation-direction:alternate-reverse}
 .lp-shapes i:nth-child(4){width:17vmin;height:17vmin;inset-inline-end:29vmin;top:29vmin;background:var(--lp-c2);clip-path:polygon(50% 0,100% 100%,0 100%);animation-duration:${lasts(13)}}
 .lp-shapes i:nth-child(5){width:15vmin;height:15vmin;inset-inline-end:60vmin;bottom:-6vmin;border-radius:50%;background:var(--lp-c1);animation-duration:${lasts(19)}}
 @keyframes lp-sway{from{transform:translate(0,0)}to{transform:translate(-1.6vmin,1.8vmin)}}`,

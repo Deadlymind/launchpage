@@ -5,11 +5,13 @@ import { getPlatform, SOCIAL_PLATFORMS } from "@/lib/icons";
 import { uid } from "@/lib/ids";
 import { LIMITS } from "@/lib/normalize";
 import type { ButtonStyle, LinkButton, Placement, SocialLink } from "@/lib/types";
+import { useLocale } from "@/use-locale";
 import { useDesk } from "../desk";
 import { Pick, Switch, Text, Words } from "../fields";
 import { ListEditor } from "../list-editor";
 
 export function ButtonsPanel() {
+  useLocale();
   const { config, edit } = useDesk();
   return (
     <ListEditor
@@ -49,6 +51,7 @@ export function ButtonsPanel() {
 }
 
 export function SocialPanel() {
+  useLocale();
   const { config, edit } = useDesk();
   return (
     <>

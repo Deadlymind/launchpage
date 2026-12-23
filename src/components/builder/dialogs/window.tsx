@@ -24,7 +24,7 @@ export function Window({ title, onClose, tools, className = "", children }: Prop
   return (
     <dialog ref={sheet} className={`window ${className}`} aria-labelledby={id} data-commands="" onClose={onClose} onClick={(event) => event.target === event.currentTarget && event.currentTarget.close()}>
       <div className="window-in">
-        <header>
+        <header className="on-wall">
           <h2 id={id}>{t(title)}</h2>
           {tools}
           <button type="button" className="icon-button" aria-label={t("Close")} title={t("Close")} onClick={() => sheet.current?.close()}>

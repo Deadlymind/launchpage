@@ -50,6 +50,7 @@ function Poster({ id, at, saved }: { id: string; at: number; saved?: Saved }) {
 }
 
 function Rename({ name, onDone }: { name: string; onDone: (name: string | null) => void }) {
+  useLocale();
   const [typed, setTyped] = useState(name);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.select(), []);
@@ -80,7 +81,8 @@ function Rename({ name, onDone }: { name: string; onDone: (name: string | null) 
 }
 
 /** How much this site has stored on the device, and how much the browser would give it. */
-function Storage({ lang, count }: { lang: string; count: number }) {
+function Storage({ count }: { count: number }) {
+  const lang = useLocale();
   const [room, setRoom] = useState<{ usage: number; quota: number } | null>(null);
   useEffect(() => {
     let active = true;
@@ -121,6 +123,15 @@ export function PagesDialog({ current, onClose, onOpen, onNew, onImport, onRenam
   }, []);
 
   const failed = () => toast.error(t("The browser did not let us store that."));
+  const busy = useRef(false);
+  /** One thing at a time: the second click of a double click would make another copy, or delete the next page. */
+  const run = (work: () => Promise<void>) => {
+    if (busy.current) return;
+    busy.current = true;
+    work()
+      .catch(failed)
+      .finally(() => setTimeout(() => (busy.current = false), 300));
+  };
   const saved = async (id: string) => (id === current?.id ? current.saved : await readPage(id));
   const rename = async (page: PageMeta, name: string | null) => {
     setRenaming(null);
@@ -149,7 +160,7 @@ export function PagesDialog({ current, onClose, onOpen, onNew, onImport, onRenam
       if (open) await onOpen(page.id);
       else await load();
     };
-    toast(t("{name} deleted", { name: page.name }), { action: { label: t("Undo"), onClick: () => void undo().catch(failed) } });
+    toast(t("{name} deleted", { name: page.name }), { action: { label: t("Undo"), onClick: () => run(undo) } });
     if (open) await onGone();
     else await load();
   };
@@ -174,7 +185,7 @@ export function PagesDialog({ current, onClose, onOpen, onNew, onImport, onRenam
               const name = open && current ? nameOf(current.saved) : page.name;
               return (
                 <li key={page.id} data-open={open || undefined}>
-                  <button type="button" className="page-open" aria-label={t("Open {name}", { name })} aria-current={open || undefined} onClick={() => (open ? onClose() : void onOpen(page.id).catch(failed))}>
+                  <button type="button" className="page-open" aria-label={t("Open {name}", { name })} aria-current={open || undefined} onClick={() => (open ? onClose() : run(() => onOpen(page.id)))}>
                     <Poster id={page.id} at={page.at} saved={open ? current?.saved : undefined} />
                   </button>
                   <div>
@@ -190,10 +201,10 @@ export function PagesDialog({ current, onClose, onOpen, onNew, onImport, onRenam
                       <button type="button" className="icon-button" aria-label={t("Rename {name}", { name })} title={t("Rename")} onClick={() => setRenaming(page.id)}>
                         <Pencil size={18} aria-hidden="true" />
                       </button>
-                      <button type="button" className="icon-button" aria-label={t("Duplicate {name}", { name })} title={t("Duplicate")} onClick={() => void duplicate(page).catch(failed)}>
+                      <button type="button" className="icon-button" aria-label={t("Duplicate {name}", { name })} title={t("Duplicate")} onClick={() => run(() => duplicate(page))}>
                         <Copy size={18} aria-hidden="true" />
                       </button>
-                      <button type="button" className="icon-button" aria-label={t("Delete {name}", { name })} title={t("Delete")} onClick={() => void remove(page).catch(failed)}>
+                      <button type="button" className="icon-button" aria-label={t("Delete {name}", { name })} title={t("Delete")} onClick={() => run(() => remove(page))}>
                         <Trash2 size={18} aria-hidden="true" />
                       </button>
                     </div>
@@ -205,7 +216,7 @@ export function PagesDialog({ current, onClose, onOpen, onNew, onImport, onRenam
         ) : pages ? (
           <p className="window-empty">No page has been changed yet. The one in front of you is stored with your first word.</p>
         ) : null}
-        <Storage lang={lang} count={pages?.length ?? 0} />
+        <Storage count={pages?.length ?? 0} />
         <p className="quiet">Pages stay in this browser and are not sent anywhere. Save a project file if you want to keep one for good.</p>
       </div>
     </Window>

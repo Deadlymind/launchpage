@@ -4,7 +4,7 @@ import { getPlatform } from "../icons";
 import { formatTarget, zonedToEpoch, zonedToIso } from "../timezone";
 import type { PageConfig, PartId } from "../types";
 import { type Context, esc, heading, icon, icons, link, mark, newTab, notice, words } from "./context";
-import type { Fitted } from "./fit";
+import { bound, type Fitted } from "./fit";
 import { isValidEndpoint, safeUrl } from "./urls";
 
 export function brandHtml(ctx: Context): string {
@@ -31,6 +31,9 @@ const breaks = { wide: '<br class="lp-w">', narrow: '<br class="lp-n">', both: "
 /** The headline with the line breaks that let it fill the page. */
 export const fittedHtml = (fitted: Fitted): string => fitted.words.map((word, at) => `${at ? word.glue : ""}${word.cut ? breaks[word.cut] : ""}${esc(word.text)}`).join("");
 
+/** The headline as it runs on by itself. */
+export const flowingHtml = (text: string): string => esc(bound(text)).replace(/\n/g, "<br>");
+
 export const headlineOf = (config: PageConfig): string => config.content.headline.trim() || config.brand.name.trim() || t("Coming soon");
 
 export function labelHtml(ctx: Context): string {
@@ -42,7 +45,7 @@ export function labelHtml(ctx: Context): string {
 
 export function headlineHtml(ctx: Context): string {
   const text = headlineOf(ctx.config);
-  const inside = ctx.fitted ? fittedHtml(ctx.fitted) : esc(text).replace(/\n/g, "<br>");
+  const inside = ctx.fitted ? fittedHtml(ctx.fitted) : flowingHtml(text);
   const title = heading(ctx, 1, "lp-headline", inside, `${ctx.fitted ? "" : mark(ctx, "intro")}${words(ctx, "content.headline")}${ctx.mode === "edit" ? ` data-raw="${esc(text)}"` : ""}`);
   return ctx.fitted ? `<div class="lp-fit"${mark(ctx, "intro")}>${title}</div>` : title;
 }

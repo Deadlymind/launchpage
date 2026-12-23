@@ -1,0 +1,121 @@
+<style>
+  .card {
+    position: relative;
+    box-sizing: border-box;
+    width: 1200px;
+    height: 630px;
+    overflow: hidden;
+    background: #ff5a1f;
+    color: #1f0b04;
+    font-family: var(--type);
+    text-align: start;
+  }
+  .card-sheet {
+    position: absolute;
+    z-index: 3;
+    inset-block: 44px;
+    inset-inline-start: 52px;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 18px;
+    width: 716px;
+    padding: 38px 40px 32px;
+    background: #fff;
+    box-shadow: 0 18px 34px -20px rgb(31 11 4 / 0.8);
+  }
+  .card-text {
+    display: flex;
+    align-items: center;
+    font-family: var(--shout);
+    font-size: 69px;
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  html:is([lang="vi"], [lang="ru"], [lang="uk"]) .card-text {
+    font-family: "Loadout Script", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 67px;
+    letter-spacing: -0.03em;
+  }
+  html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .card-text {
+    line-height: 1.4;
+    letter-spacing: 0;
+  }
+  .card-name {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-top: 22px;
+    border-top: 5px solid #1f0b04;
+    font-size: 38px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  /* Four posters on the same wall, each in another hand, all with the same name. */
+  .card-poster {
+    position: absolute;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 268px;
+    height: 379px;
+    padding: 18px;
+    direction: ltr;
+    box-shadow: 0 14px 26px -16px rgb(31 11 4 / 0.8);
+    font-family: var(--shout);
+    font-weight: 800;
+    line-height: 0.92;
+    letter-spacing: -0.02em;
+  }
+  .card-poster b {
+    font-weight: inherit;
+    font-size: 58px;
+    overflow-wrap: normal;
+  }
+  .card-poster i {
+    font: 700 46px/1 var(--type);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+  }
+  .card-poster:nth-of-type(1) {
+    top: -84px;
+    inset-inline-start: 742px;
+    background: #1b2cff;
+    color: #fff;
+  }
+  .card-poster:nth-of-type(2) {
+    top: -52px;
+    inset-inline-start: 984px;
+    background: #ffd21f;
+  }
+  .card-poster:nth-of-type(3) {
+    top: 272px;
+    inset-inline-start: 754px;
+    background: #1f0b04;
+    color: #ff8a5c;
+  }
+  .card-poster:nth-of-type(4) {
+    top: 312px;
+    inset-inline-start: 1006px;
+    background: #f3dfe6;
+    color: #b0123c;
+  }
+  .card-poster u {
+    display: block;
+    height: 30px;
+    background: currentColor;
+  }
+</style>
+<div class="card">
+  <section class="card-poster"><u></u><i>12 07 41 09</i><b>Launch<br>Page</b></section>
+  <section class="card-poster"><b>Launch<br>Page</b><u></u><i>12 07 41</i></section>
+  <section class="card-poster"><b>Launch<br>Page</b><i>12 07 41</i></section>
+  <section class="card-poster"><i>12 07</i><b>Launch<br>Page</b></section>
+  <div class="card-sheet">
+    <div class="card-text" data-fit><span>{{text}}</span></div>
+    <div class="card-name"><img src="/kit/icons/launchpage.svg" alt="" width="54" height="54">{{name}}</div>
+  </div>
+</div>

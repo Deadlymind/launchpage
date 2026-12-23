@@ -64,6 +64,7 @@ export function LaunchBar() {
   const [shown, setShown] = useState(false);
   const list = useId();
   const first = checks.find((one) => one.level !== "good");
+  const stops = countOf(checks, "stop");
   return (
     <section
       className="launch"
@@ -85,6 +86,11 @@ export function LaunchBar() {
       <div className="launch-row">
         <button type="button" className="launch-sum" aria-expanded={shown} aria-controls={list} onClick={() => setShown(!shown)}>
           <ChevronUp size={20} aria-hidden="true" />
+          {stops ? (
+            <b className="launch-count num" aria-hidden="true">
+              {stops}
+            </b>
+          ) : null}
           <strong>{readiness(checks)}</strong>
         </button>
         {first ? (

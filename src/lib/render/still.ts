@@ -6,8 +6,8 @@ import { formatDate } from "../timezone";
 import type { PageConfig } from "../types";
 import { esc } from "./context";
 import type { Measure } from "./fit";
-import { drawPage, fitHeadline } from "./index";
-import { fittedHtml, headlineOf } from "./parts";
+import { drawPage, fitHeadline, longestWord } from "./index";
+import { fittedHtml, flowingHtml, headlineOf } from "./parts";
 
 export interface Sheet {
   /** Size of the page in its own pixels, before it is scaled. */
@@ -53,7 +53,8 @@ export function renameStill(root: ParentNode, config: PageConfig, measure?: Meas
   put(root.querySelector("[data-name]"), esc(config.brand.name));
   const headline = root.querySelector<HTMLElement>(".lp-headline");
   const fitted = fitHeadline(config, measure);
-  put(headline, fitted ? fittedHtml(fitted) : esc(headlineOf(config)));
+  put(headline, fitted ? fittedHtml(fitted) : flowingHtml(headlineOf(config)));
+  headline?.style.setProperty("--lp-word", longestWord(config, measure).toFixed(3));
   if (headline && fitted) {
     headline.style.setProperty("--lp-fw", String(fitted.wide.width));
     headline.style.setProperty("--lp-fwl", String(fitted.wide.lines));

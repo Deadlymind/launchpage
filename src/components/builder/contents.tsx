@@ -68,6 +68,7 @@ export const LOOK = ["template", "colours", "type", "background", "layout"] as c
 
 /** One part of the page: its name opens it, the eye shows or hides it. */
 function Row({ part, handle }: { part: string; handle?: ReactNode }) {
+  useLocale();
   const { config, part: open, open: go, edit, checks } = useDesk();
   const name = partName(config, part);
   const on = isOn(config, part);
