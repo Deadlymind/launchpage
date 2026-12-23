@@ -43,7 +43,7 @@ Two designs of this app live at the same address: the classic one, which visitor
 
 **Export**
 - Download a single self-contained HTML file (CSS/JS inline, assets as data URLs)
-- Download a ZIP: `index.html`, `assets/css/styles.css`, `assets/js/main.js`, uploaded images and fonts, favicon, `robots.txt`, a deploy `README.md` and `launchpage-project.json`
+- Download a ZIP: a folder `website` with `index.html`, `assets/css/styles.css`, `assets/js/main.js`, uploaded images and fonts, favicon and `robots.txt`. Beside it, and not meant to go online: a deploy `README.md` and `launchpage-project.json`, which also holds what is hidden on the page
 - Copy the generated HTML / view code
 - Export and import project configuration (JSON)
 
@@ -117,12 +117,12 @@ The renderer (`src/lib/render`) is framework-free: the preview, thumbnails and a
 
 ## Deploying an exported page
 
-Every ZIP contains a tailored `README.md`. In short — upload **the contents** of the unzipped folder so that `index.html` is at the web root:
+Every ZIP contains a tailored `README.md`. In short — upload **the contents** of the folder `website` so that `index.html` is at the web root:
 
 | Host | How |
 | --- | --- |
-| Netlify | Drag the folder onto https://app.netlify.com/drop |
-| Vercel | Run `npx vercel deploy --prod` in the folder (framework "Other", no build command) |
+| Netlify | Drag the folder `website` onto https://app.netlify.com/drop |
+| Vercel | Run `npx vercel deploy --prod` in the folder `website` (framework "Other", no build command) |
 | Cloudflare Pages | Workers & Pages → Create → Pages → Upload assets |
 | GitHub Pages | Push the files to a repo → Settings → Pages → Deploy from branch |
 | cPanel / shared hosting | Upload into `public_html/` via File Manager or FTP |

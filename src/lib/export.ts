@@ -1,7 +1,7 @@
 import JSZip from "jszip";
 import type { PageConfig } from "./types";
 import { renderSite } from "./render";
-import { deploymentReadme } from "./deploy-readme";
+import { deploymentReadme, SITE_FOLDER } from "./deploy-readme";
 
 export function fileBaseName(config: PageConfig): string {
   return (
@@ -46,18 +46,22 @@ function dataUrlToBytes(dataUrl: string): Uint8Array {
   return new TextEncoder().encode(decodeURIComponent(payload));
 }
 
+/**
+ * What goes online has a folder of its own. The README and the project stay outside of it, because the project also
+ * holds what is hidden on the page.
+ */
 export async function buildZip(config: PageConfig): Promise<Blob> {
   const site = renderSite(config, { target: "zip" });
   const zip = new JSZip();
-  zip.file("index.html", site.html);
-  zip.file("assets/css/styles.css", site.css);
-  zip.file("assets/js/main.js", site.js);
+  zip.file(`${SITE_FOLDER}/index.html`, site.html);
+  zip.file(`${SITE_FOLDER}/assets/css/styles.css`, site.css);
+  zip.file(`${SITE_FOLDER}/assets/js/main.js`, site.js);
   for (const file of site.files) {
-    if (file.dataUrl) zip.file(file.path, dataUrlToBytes(file.dataUrl));
-    else if (file.text !== undefined) zip.file(file.path, file.text);
+    if (file.dataUrl) zip.file(`${SITE_FOLDER}/${file.path}`, dataUrlToBytes(file.dataUrl));
+    else if (file.text !== undefined) zip.file(`${SITE_FOLDER}/${file.path}`, file.text);
   }
   zip.file(
-    "robots.txt",
+    `${SITE_FOLDER}/robots.txt`,
     config.seo.noindex ? "User-agent: *\nDisallow: /\n" : "User-agent: *\nAllow: /\n",
   );
   zip.file("README.md", deploymentReadme(config));

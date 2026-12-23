@@ -13,6 +13,9 @@ function code(value: string) {
   return fence + gap + clean + gap + fence;
 }
 
+/** The folder in the ZIP with everything that goes online, and nothing else. */
+export const SITE_FOLDER = "website";
+
 /** README.md bundled into every ZIP export. */
 export function deploymentReadme(config: PageConfig): string {
   const type = PAGE_TYPES.find((p) => p.id === config.pageType)?.label ?? config.pageType;
@@ -54,20 +57,22 @@ Header always set Retry-After "3600"
     const expiry = redirectTo && redirectTo !== "#" ? t("Redirect URL") + " → " + code(redirectTo)
       : t(config.countdown.onExpire === "hide" ? "Hide the countdown" : "Show a message");
     const file = code("index.html");
+    const folder = SITE_FOLDER;
     return `# ${brand || t("My site")} — ${t(type)}
 
 ${t("Made with LaunchPage")}. ${t("This static site needs no build, database or server-side code.")}
 
 ## ${t("Archive contents")}
 
-- ${file} — ${t("Website")}
-- \`assets/css/styles.css\` — ${t("Design")}
-- \`assets/js/main.js\` — ${t("Countdown timer")} + ${t("Signup form")} + ${t("Footer")} (JS)
-- \`assets/images/\` — ${t("Logo")} / ${t("Background image")}
-- \`assets/fonts/\` — ${t("Custom fonts")}
-- \`favicon.*\` — ${t("Favicon")}
-- \`robots.txt\` — ${config.seo.noindex ? t("Hide from search engines") + " (noindex)" : t("Indexing allowed")}
-- \`launchpage-project.json\` — ${t("re-import to edit")}
+- \`${folder}/\` — ${t("what goes online")}
+  - ${file} — ${t("Website")}
+  - \`assets/css/styles.css\` — ${t("Design")}
+  - \`assets/js/main.js\` — ${t("Countdown timer")} + ${t("Signup form")} + ${t("Footer")} (JS)
+  - \`assets/images/\` — ${t("Logo")} / ${t("Background image")}
+  - \`assets/fonts/\` — ${t("Custom fonts")}
+  - \`favicon.*\` — ${t("Favicon")}
+  - \`robots.txt\` — ${config.seo.noindex ? t("Hide from search engines") + " (noindex)" : t("Indexing allowed")}
+- \`launchpage-project.json\` — ${t("open it in LaunchPage to go on editing. It also holds what is hidden on the page, so it does not go online")}
 
 ## ${t("Export settings")}
 
@@ -77,27 +82,30 @@ ${t("Made with LaunchPage")}. ${t("This static site needs no build, database or 
 
 ## ${t("Preview")}
 
-${t("Open {file} in a browser or run one of these commands in the folder.", { file })}
+${t("Open {file} in a browser or run one of these commands in the folder.", { file: code(`${folder}/index.html`) })}
 
 \`\`\`bash
-npx serve .
+npx serve ${folder}
 \`\`\`
 
 \`\`\`bash
-python3 -m http.server 8080
+python3 -m http.server 8080 --directory ${folder}
 \`\`\`
 
 ## ${t("Publish your page")}
 
-${t("Upload the folder contents with {file} at the site root.", { file })}
+- **Netlify** (https://app.netlify.com/drop) — ${t("Drag the folder “{folder}” onto the page. It is online a moment later.", { folder })}
+- **Vercel** — ${t("Open a terminal in the folder “{folder}” and run the command below.", { folder })} ${t("When it asks for a framework, choose Other. There is nothing to build.")}
 
-- **Netlify** — ${t("Drag the extracted folder here")} → https://app.netlify.com/drop
-- **Vercel** — \`npx vercel deploy --prod\` · ${t("Run in the folder and select “Other” without a build command.")}
-- **Cloudflare Pages** — ${t("Create a Pages project in the dashboard and upload the extracted folder.")}
-- **GitHub Pages** — ${t("Push the files to a repository.")} ${t("Open Pages settings and publish from your branch’s root folder.")} (\`/\`)
-- **cPanel / FTP** — ${t("Upload")} → \`public_html/\`
-- **Amazon S3** — ${t("Upload to a static website bucket and set {file} as the index.", { file })}
-- **Nginx / Apache** — ${t("Upload the folder contents with {file} at the site root.", { file })}
+  \`\`\`bash
+  npx vercel deploy --prod
+  \`\`\`
+
+- **Cloudflare Pages** — ${t("Create a Pages project in the dashboard and upload the folder “{folder}”.", { folder })}
+- **GitHub Pages** — ${t("Push what is in the folder “{folder}” to a repository.", { folder })} ${t("Open Pages settings and publish from your branch’s root folder.")} (\`/\`)
+- **cPanel / FTP** — ${t("Upload everything inside “{folder}” to the folder of your web space, usually {target}.", { folder, target: code("public_html/") })}
+- **Amazon S3** — ${t("Upload everything inside “{folder}” and set {file} as the index.", { folder, file })}
+- **Nginx / Apache** — ${t("Copy the folder “{folder}” onto the server.", { folder })}
 
 ${t("Back up the existing index before replacing it, or point a subdomain to the new site.")} (\`soon.example.com\`)
 
@@ -133,20 +141,23 @@ ${t("You can also edit the HTML and CSS files directly.")} (${file}, \`assets/cs
         : "- Signup form: **not shown** because no valid endpoint was configured. Add one in LaunchPage and export again.";
   return `# ${brand || "Your page"} — ${type} page
 
-Made with **LaunchPage**. This folder contains a complete static website. You can host it without the editor, a database, a build step or server-side code.
+Made with **LaunchPage**. The folder \`${SITE_FOLDER}\` contains a complete static website. You can host it without the editor, a database, a build step or server-side code.
 
 ## What's inside
 
 \`\`\`
-index.html                 The page
-assets/css/styles.css      All styles
-assets/js/main.js          Countdown + signup form + footer year (vanilla JS, no dependencies)
-assets/images/             Your uploaded logo / background (if any)
-assets/fonts/              Your uploaded custom fonts (if any)
-favicon.*                  Favicon
-robots.txt                 ${config.seo.noindex ? "Blocks indexing (noindex is enabled)" : "Allows indexing"}
+${SITE_FOLDER}/                   What goes online
+  index.html               The page
+  assets/css/styles.css    All styles
+  assets/js/main.js        Countdown + signup form + footer year (vanilla JS, no dependencies)
+  assets/images/           Your uploaded logo / background (if any)
+  assets/fonts/            Your uploaded custom fonts (if any)
+  favicon.*                Favicon
+  robots.txt               ${config.seo.noindex ? "Blocks indexing (noindex is enabled)" : "Allows indexing"}
 launchpage-project.json    Re-import this file in LaunchPage to keep editing
 \`\`\`
+
+The project file also holds what is hidden on the page. Keep it, but do not upload it.
 
 ## Page settings at export time
 
@@ -156,24 +167,24 @@ ${formLine}
 
 ## Preview locally
 
-Open \`index.html\` directly in a browser or run either command in this folder.
+Open \`${SITE_FOLDER}/index.html\` directly in a browser or run either command in this folder.
 
 \`\`\`bash
-npx serve .
+npx serve ${SITE_FOLDER}
 # or
-python3 -m http.server 8080
+python3 -m http.server 8080 --directory ${SITE_FOLDER}
 \`\`\`
 
 ## Deploy
 
-Upload **the contents of this folder** (so that \`index.html\` is at the web root).
+Upload **the contents of the folder \`${SITE_FOLDER}\`** (so that \`index.html\` is at the web root).
 
 | Host | How |
 | --- | --- |
-| **Netlify** | Drag the unzipped folder onto https://app.netlify.com/drop |
-| **Vercel** | \`npx vercel deploy --prod\` inside the folder (choose "Other" framework, no build command) |
-| **Cloudflare Pages** | Dashboard → Workers & Pages → Create → Pages → *Upload assets*, then drop the folder |
-| **GitHub Pages** | Push the files to a repository. Open Pages settings and publish from your branch’s root folder (\`/\`). |
+| **Netlify** | Drag the folder \`${SITE_FOLDER}\` onto https://app.netlify.com/drop |
+| **Vercel** | \`npx vercel deploy --prod\` inside the folder \`${SITE_FOLDER}\` (choose "Other" framework, no build command) |
+| **Cloudflare Pages** | Dashboard → Workers & Pages → Create → Pages → *Upload assets*, then drop the folder \`${SITE_FOLDER}\` |
+| **GitHub Pages** | Push what is in \`${SITE_FOLDER}\` to a repository. Open Pages settings and publish from your branch’s root folder (\`/\`). |
 | **Shared hosting / cPanel** | Upload via File Manager or FTP into \`public_html/\` (or your domain's document root) |
 | **Amazon S3** | Upload to a bucket with static website hosting enabled; set \`index.html\` as the index document |
 | **Nginx / Apache** | Copy the files into the site's document root |
@@ -181,7 +192,7 @@ Upload **the contents of this folder** (so that \`index.html\` is at the web roo
 ### Using it as a temporary page on an existing site
 
 - Replace your current \`index.html\` (keep a backup), **or**
-- point a subdomain (e.g. \`soon.example.com\`) to a static host that serves this folder.
+- point a subdomain (e.g. \`soon.example.com\`) to a static host that serves the folder \`${SITE_FOLDER}\`.
 
 ${isOutage ? `### Send a real 503 status (recommended for maintenance/outage pages)
 

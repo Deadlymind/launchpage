@@ -56,15 +56,16 @@ export function ExampleFiles() {
   useLocale();
   return (
     <pre dir="ltr" className="overflow-x-auto p-5 font-mono text-[13px] leading-relaxed">
-      {`index.html
-assets/
-  css/styles.css
-  js/main.js
-  images/logo.svg
-  images/background.webp
-  fonts/brand-display.woff2
-favicon.png
-robots.txt
+      {`website/
+  index.html
+  assets/
+    css/styles.css
+    js/main.js
+    images/logo.svg
+    images/background.webp
+    fonts/brand-display.woff2
+  favicon.png
+  robots.txt
 README.md               ← ${t("deploy guide")}
 launchpage-project.json ← ${t("re-import to edit")}`}
     </pre>
