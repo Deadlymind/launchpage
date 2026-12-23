@@ -263,7 +263,7 @@ ${layout === "centered" || layout === "card" ? ".lp-footer>:only-child{margin-in
     /* Upright digits everywhere. After all others, because each "font" above sets them back. */
     `.lp-body,.lp-body *{font-variant-numeric:lining-nums}
 .lp-cd-units *,.lp-progress-head strong{font-variant-numeric:lining-nums tabular-nums}`,
-    `@keyframes lp-in{from{clip-path:inset(-5% -5% 100% -5%)}to{clip-path:inset(-5% -5% -20% -5%)}}
+    `@keyframes lp-in{from{clip-path:inset(-30% -5% 130% -5%)}to{clip-path:inset(-30% -5% -20% -5%)}}
 .lp-reveal>*{animation:lp-in .6s cubic-bezier(.2,.7,.2,1) backwards}
 .lp-reveal>*+*{animation-delay:.12s}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}`,

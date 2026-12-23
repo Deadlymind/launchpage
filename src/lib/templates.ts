@@ -201,7 +201,7 @@ export const TEMPLATES: readonly Template[] = [
     pageType: "product-launch",
     brand: "Toaster 2",
     design: {
-      ...ink("#25000c", "#4a0a1e", "#25000c", "#ffd3de"),
+      ...ink("#25000c", "#420820", "#25000c", "#ffd3de"),
       layout: "centered",
       background: solid("#ff4d7a"),
       animation: "rays",

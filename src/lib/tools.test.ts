@@ -171,13 +171,16 @@ describe("ready for launch", () => {
 });
 
 describe("what can be read", () => {
+  // With a form, and with a section on every ground that there is.
+  const full = (config: PageConfig): PageConfig => ({ ...config, form: { ...config.form, enabled: true }, blocks: (["page", "tint", "accent"] as const).map((tone) => ({ ...newBlock("team").block, tone })) });
+
   it("is every text of every template", () => {
-    for (const { id } of TEMPLATES) for (const pair of pairsOf(doc(id).config)) expect(pair.ratio, `${id} ${pair.ink}`).toBeGreaterThanOrEqual(pair.wanted);
+    for (const { id } of TEMPLATES) for (const pair of pairsOf(full(doc(id).config))) expect(pair.ratio, `${id} ${pair.ink}`).toBeGreaterThanOrEqual(pair.wanted);
   });
 
   it("is every text of every set of colours, on every template", () => {
     for (const { id } of TEMPLATES) {
-      for (const palette of PALETTES) for (const pair of pairsOf(applyPalette(doc(id).config, palette))) expect(pair.ratio, `${id} ${palette.name} ${pair.ink}`).toBeGreaterThanOrEqual(pair.wanted);
+      for (const palette of PALETTES) for (const pair of pairsOf(applyPalette(full(doc(id).config), palette))) expect(pair.ratio, `${id} ${palette.name} ${pair.ink}`).toBeGreaterThanOrEqual(pair.wanted);
     }
   });
 

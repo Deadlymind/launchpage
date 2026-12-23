@@ -430,6 +430,8 @@ test.describe("what is downloaded", () => {
       const { bytes } = await fileOf(page, () => page.getByRole("button", { name: "Download single HTML" }).click());
       await page.keyboard.press("Escape");
       const { tab } = await visit(page, bytes.toString("utf8"));
+      // The parts of a page come in one after the other.
+      await tab.evaluate(() => Promise.all(document.getAnimations().flatMap((one) => (one instanceof CSSAnimation && one.animationName === "lp-in" ? [one.finished] : []))));
       for (const [width, height] of [[1440, 900], [820, 1180], [390, 844], [320, 640]] as const) {
         await tab.setViewportSize({ width, height });
         const out = await tab.evaluate(() => {
