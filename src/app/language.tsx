@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { Languages } from "lucide-react";
 import { DesignSwitch } from "@/design/DesignSwitch";
-import { isTranslated, normalizeKey, t, setDictionary } from "@/i18n";
+import { isTranslated, normalizeKey, t, setDictionary, wordFor } from "@/i18n";
 import { useLocale } from "@/use-locale";
 import "./language.css";
 
@@ -125,7 +125,7 @@ const attrs = [
   "label",
 ];
 function lookup(words: Dictionary, s: string) {
-  if (words[s]) return t(s);
+  if (words[s]) return wordFor(s);
   if (s.length > 120) return;
   const suffix = /^(.+?) (\d+(?:[.,]\d+)?%?)$/.exec(s);
   if (suffix && words[suffix[1]]) return words[suffix[1]] + " " + suffix[2];
@@ -336,19 +336,19 @@ export function LanguageRuntime() {
           current === "en"
             ? source
             : words[name]
-              ? t(name)
+              ? wordFor(name)
               : name
                   .split(/(\s+[·|]\s+)/)
                   .map((label) =>
                     words[label]
-                      ? t(label)
+                      ? wordFor(label)
                       : label
                           .split(/(\s+—\s+)/)
                           .map((part) =>
                             words[part]
-                              ? t(part)
+                              ? wordFor(part)
                               : words[part + "."]
-                                ? t(part + ".")
+                                ? wordFor(part + ".")
                                 : part,
                           )
                           .join(""),
