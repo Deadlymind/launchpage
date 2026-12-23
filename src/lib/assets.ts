@@ -1,8 +1,9 @@
 // Reads the files that people bring along: pictures, which are made smaller
 // when they are larger than a page can show, and fonts.
 import { t } from "@/i18n";
+import { bareAddress } from "./bare";
 import { uid } from "./ids";
-import type { Asset, FontAsset } from "./types";
+import type { Asset, FontAsset, PageConfig } from "./types";
 
 function readAsDataUrl(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -22,18 +23,30 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+/** Every file in a page, handed to `change`, which says what becomes of its data. */
+export function eachFile(config: PageConfig, change: (dataUrl: string) => string): PageConfig {
+  const one = <T extends Asset | null>(asset: T): T => (asset ? { ...asset, dataUrl: change(asset.dataUrl) } : asset);
+  return {
+    ...config,
+    brand: { ...config.brand, logo: one(config.brand.logo) },
+    design: { ...config.design, background: { ...config.design.background, image: one(config.design.background.image) }, customFonts: config.design.customFonts.map((font) => one(font)) },
+    seo: { ...config.seo, favicon: one(config.seo.favicon), sharePicture: one(config.seo.sharePicture) },
+    blocks: config.blocks.map((block) => ({ ...block, items: block.items.map((item) => ({ ...item, image: one(item.image) })) })),
+  };
+}
+
 export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 
 /**
- * Reads a picture. One that is larger than `maxSize` pixels is made smaller, so
- * that the page stays light. SVG, GIF and ICO files are kept as they are.
+ * Reads a picture. One that is larger than `maxSize` pixels is made smaller, so that the page stays light. SVG, GIF
+ * and ICO files are kept as they are. The place and the names that a camera wrote into a photo never come along.
  */
 export async function readImage(file: File, maxSize: number, quality = 0.86): Promise<Asset> {
   if (!file.type.startsWith("image/") && !/\.(ico|svg)$/i.test(file.name)) {
     throw new Error(t("Please choose an image file."));
   }
   if (file.size > MAX_UPLOAD_BYTES) throw new Error(t("Images must be 8 MB or smaller."));
-  const original = await readAsDataUrl(file);
+  const original = bareAddress(await readAsDataUrl(file));
   const mime = file.type || (file.name.endsWith(".svg") ? "image/svg+xml" : "image/x-icon");
   const passthrough = /svg|gif|icon|ico/i.test(mime);
   if (passthrough) return { id: uid("img"), name: file.name, mime, dataUrl: original };

@@ -3,11 +3,12 @@
 // (useDraft); this file knows their names and everything around them.
 import { asideOf, fromClassic, readKey, removeKeys, writeKeys } from "@/kit";
 import { t } from "@/i18n";
+import { eachFile } from "./assets";
 import { uid } from "./ids";
 import { normalizeConfig } from "./normalize";
 import { type Doc, readOldSamples, withTexts } from "./samples";
 import { zonedToEpoch } from "./timezone";
-import type { Asset, PageConfig } from "./types";
+import type { PageConfig } from "./types";
 
 /** What is stored of a page. */
 export interface Saved extends Doc {
@@ -142,18 +143,6 @@ interface Stored {
 
 const MOST = 40;
 const placeholder = "stored:";
-
-/** Every file in a page, handed to `change`, which says what becomes of its data. */
-function eachFile(config: PageConfig, change: (dataUrl: string) => string): PageConfig {
-  const one = <T extends Asset | null>(asset: T): T => (asset ? { ...asset, dataUrl: change(asset.dataUrl) } : asset);
-  return {
-    ...config,
-    brand: { ...config.brand, logo: one(config.brand.logo) },
-    design: { ...config.design, background: { ...config.design.background, image: one(config.design.background.image) }, customFonts: config.design.customFonts.map((font) => one(font)) },
-    seo: { ...config.seo, favicon: one(config.seo.favicon), sharePicture: one(config.seo.sharePicture) },
-    blocks: config.blocks.map((block) => ({ ...block, items: block.items.map((item) => ({ ...item, image: one(item.image) })) })),
-  };
-}
 
 /** A short name for a file by its content. */
 export function fingerprint(text: string): string {

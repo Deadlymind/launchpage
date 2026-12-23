@@ -68,7 +68,7 @@ Serve `out/` at the root of a domain. A push to `main` builds both designs, trie
 
 ## Privacy
 
-Pages are written, checked and packed in the browser. There is no upload, no account and no analytics. Your pages are kept in the browser's storage and can be cleared on the privacy page. The one cookie there is remembers the design if you change it.
+Pages are written, checked and packed in the browser. There is no upload, no account and no analytics. Your pages are kept in the browser's storage and can be cleared on the privacy page. The one cookie there is remembers the design if you change it. What a camera or a program wrote into a picture, such as the place, the time and the name of the phone, is taken out before it is stored or exported, without touching a pixel.
 
 ## Licence
 

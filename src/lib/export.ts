@@ -1,4 +1,6 @@
 // Everything a page can be saved as.
+import { eachFile } from "./assets";
+import { bareAddress } from "./bare";
 import { fontFiles } from "./font-files";
 import { sitesOf } from "./headlines";
 import { hostingReadme } from "./hosting";
@@ -7,10 +9,14 @@ import { slug } from "./render/urls";
 import { fontsReady, installCustomFonts, isDrawn, measureWith, shareAsset } from "./share";
 import type { PageConfig } from "./types";
 
+/** Pictures of pages from earlier versions may still say where and by whom they were taken. */
+const clean = (config: PageConfig): PageConfig => eachFile(config, bareAddress);
+
 export const fileBaseName = (config: PageConfig): string => slug(config.brand.name, "launchpage");
 
 /** The finished page with its fonts. The letters are measured with them, so that the headline fits exactly. */
-export async function finish(config: PageConfig, target: "inline" | "zip", preview?: RenderOptions["preview"]): Promise<RenderResult> {
+export async function finish(page: PageConfig, target: "inline" | "zip", preview?: RenderOptions["preview"]): Promise<RenderResult> {
+  const config = clean(page);
   await installCustomFonts(config);
   await fontsReady(config, config.content.headline);
   const measure = measureWith(config);
@@ -40,7 +46,7 @@ function bytesFrom(dataUrl: string): Uint8Array {
   return bytes;
 }
 
-export const projectFile = (config: PageConfig) => ({ app: "LaunchPage", format: 1, exportedAt: new Date().toISOString(), config });
+export const projectFile = (config: PageConfig) => ({ app: "LaunchPage", format: 1, exportedAt: new Date().toISOString(), config: clean(config) });
 export const projectJson = (config: PageConfig): Blob => new Blob([JSON.stringify(projectFile(config), null, 2)], { type: "application/json" });
 
 /**

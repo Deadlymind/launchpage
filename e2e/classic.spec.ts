@@ -144,3 +144,85 @@ test("what is hidden on a page stays out of the folder that goes online, in the 
   expect(files.filter(({ words }) => words.includes("555-0143")).map(({ name }) => name)).toEqual(["launchpage-project.json"]);
   expect(faults).toEqual([]);
 });
+
+const PHONE = "Phone of Anna";
+/** A small photo as a phone makes it: 300 by 200, stored lying on its side, with a note that says so and names the phone. */
+async function photoOf(page: Page): Promise<Buffer> {
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 300;
+    canvas.height = 200;
+    const pen = canvas.getContext("2d");
+    for (let i = 0; pen && i < 60; i += 1) {
+      pen.fillStyle = `hsl(${i * 6} 60% 50%)`;
+      pen.fillRect(i * 5, 0, 5, 200);
+    }
+    return canvas.toDataURL("image/jpeg", 0.8).split(",")[1];
+  });
+  const name = Buffer.from(`${PHONE}\0`, "latin1");
+  const fields = [0, 0, 0, 8, 0, 2, 0x01, 0x0f, 0, 2, 0, 0, 0, name.length, 0, 0, 0, 38, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0];
+  const note = Buffer.concat([Buffer.from("Exif\0\0MM\0*", "latin1"), Buffer.from(fields), name]);
+  const plain = Buffer.from(data, "base64");
+  return Buffer.concat([plain.subarray(0, 2), Buffer.from([0xff, 0xe1, 0, note.length + 2]), note, plain.subarray(2)]);
+}
+/** A file and all the pictures that are packed inside it. */
+const opened = (file: Buffer): Buffer[] => [file, ...[...file.toString("latin1").matchAll(/base64,([A-Za-z0-9+/=]+)/g)].map(([, data]) => Buffer.from(data, "base64"))];
+/** The photos in a file that goes to others, as large as they are shown. None of them may name the phone. */
+async function shownIn(page: Page, file: Buffer): Promise<number[][]> {
+  const parts = opened(file);
+  expect(parts.filter((part) => part.includes(PHONE))).toHaveLength(0);
+  const photos = parts.filter((part) => part.subarray(0, 3).toString("hex") === "ffd8ff").map((part) => part.toString("base64"));
+  return page.evaluate((all) => Promise.all(all.map(async (one) => {
+    const image = new Image();
+    image.src = `data:image/jpeg;base64,${one}`;
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight];
+  })), photos);
+}
+
+test("a photo leaves the name of the phone behind in both designs, also one that was stored by an earlier version", async ({ page }) => {
+  const faults = listen(page);
+  await writeThere(page, "construction", "Corner bakery", "Bread from nine on Friday");
+  const photo = await photoOf(page);
+  await page.locator('input[type="file"][accept*="svg"]').first().setInputFiles({ name: "porch.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(page.getByLabel("Logo height")).toBeVisible();
+  const logo = async () => {
+    const pages = Object.entries(await theirs(page)).filter(([name]) => name.startsWith("local launchpage:project:"));
+    return pages.map(([, raw]) => (JSON.parse(raw) as { brand: { logo: { dataUrl: string } | null } }).brand.logo?.dataUrl ?? "").find(Boolean) ?? "";
+  };
+  await expect.poll(logo).toContain("data:image/jpeg;base64,");
+  const clean = await logo();
+  expect(await shownIn(page, Buffer.from(clean))).toEqual([[200, 300]]);
+
+  // Pages of earlier versions hold the photo as it came. The builder stores its page when it is left, so this is done elsewhere.
+  await open(page, "/privacy/", "classic");
+  await page.evaluate(([now, before]) => {
+    for (const key of Object.keys(localStorage)) if (key.startsWith("launchpage:project:")) localStorage.setItem(key, (localStorage.getItem(key) ?? "").replace(now, before));
+  }, [clean, `data:image/jpeg;base64,${photo.toString("base64")}`]);
+  expect(opened(Buffer.from(await logo())).some((part) => part.includes(PHONE))).toBe(true);
+
+  const save = async (act: () => Promise<void>): Promise<Buffer> => {
+    const [download] = await Promise.all([page.waitForEvent("download"), act()]);
+    return readFileSync(await download.path());
+  };
+  /** The photos in every file of a ZIP. */
+  const inZip = async (bytes: Buffer) => {
+    const zip = await JSZip.loadAsync(bytes);
+    const found: Record<string, number[][]> = {};
+    for (const one of Object.values(zip.files)) if (!one.dir) found[one.name] = await shownIn(page, await one.async("nodebuffer"));
+    return Object.fromEntries(Object.entries(found).filter(([, photos]) => photos.length > 0));
+  };
+  await open(page, "/builder/", "classic");
+  await expect(headlineThere(page)).toHaveValue("Bread from nine on Friday");
+  const exported = (name: RegExp) => save(async () => {
+    await page.getByRole("button", { name: "Export", exact: true }).click();
+    await page.getByRole("menuitem", { name }).click();
+  });
+  expect(await inZip(await exported(/^Download ZIP/))).toEqual({ "website/assets/images/logo.jpg": [[200, 300]], "launchpage-project.json": [[200, 300]] });
+  expect(await shownIn(page, await exported(/^Download single HTML/))).toEqual([[200, 300]]);
+
+  await open(page, "/builder/", "new");
+  await shows(page, "Bread from nine on Friday");
+  expect(Object.values(await inZip(await save(() => page.keyboard.press("Control+s"))))).toEqual([[[200, 300]], [[200, 300]]]);
+  expect(faults).toEqual([]);
+});
