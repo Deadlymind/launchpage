@@ -77,15 +77,17 @@ export function Amount({ label, value, onChange, min, max, step = 1, unit = "", 
   useLocale();
   const id = useId();
   const [typed, setTyped] = useState<string | null>(null);
+  // Only what the slider can show as well. Steps of 0.1 would add up to 1.2000000000000002.
+  const inSteps = (number: number) => Number((Math.round(Math.min(max, Math.max(min, number)) / step) * step).toFixed(2));
   const take = (text: string) => {
     setTyped(text);
     const number = Number(text.replace(",", "."));
     // What is not finished yet, such as the 1 of 12 where 10 is the least, waits until the field is left.
-    if (text.trim() && Number.isFinite(number) && number >= min && number <= max) onChange(number);
+    if (text.trim() && number >= min && number <= max) onChange(inSteps(number));
   };
   const leave = () => {
     const number = Number((typed ?? "").replace(",", "."));
-    if (typed?.trim() && Number.isFinite(number)) onChange(Math.min(max, Math.max(min, number)));
+    if (typed?.trim() && Number.isFinite(number)) onChange(inSteps(number));
     setTyped(null);
   };
   const press = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -94,8 +96,7 @@ export function Amount({ label, value, onChange, min, max, step = 1, unit = "", 
     if (!by || event.altKey) return;
     event.preventDefault();
     setTyped(null);
-    // Steps of 0.1 would add up to 1.2000000000000002.
-    onChange(Number(Math.min(max, Math.max(min, value + by)).toFixed(2)));
+    onChange(inSteps(value + by));
   };
   return (
     <Field label={label} id={id}>

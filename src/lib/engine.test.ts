@@ -172,6 +172,24 @@ describe("the page", () => {
     expect(html([pictures])).not.toContain("lp-block");
   });
 
+  it("holds nothing of what is switched off", () => {
+    const one = page();
+    const hidden: PageConfig = {
+      ...one,
+      brand: { ...one.brand, showName: true },
+      content: { ...one.content, showStatus: false, statusMessage: "secret 1", showProgress: false, progressLabel: "secret 2", showPrice: false, price: "secret 3", priceNote: "secret 4", showHighlights: false, highlights: [{ id: "h", text: "secret 5" }] },
+      countdown: { ...one.countdown, enabled: false, label: "secret 6", expiredMessage: "secret 7", redirectUrl: "https://secret.test/8" },
+      form: { ...one.form, enabled: false, endpoint: "https://secret.test/9", privacyNote: "secret 10", successMessage: "secret 11" },
+      contact: { show: false, email: "secret@12.test", phone: "secret 13", address: "secret 14" },
+      footer: { ...one.footer, enabled: false, text: "secret 15", links: [{ id: "l", label: "secret 16", url: "https://secret.test/16" }] },
+      headlines: [{ id: "a", text: one.content.headline }, { id: "b", text: "secret 17" }],
+    };
+    for (const target of ["inline", "zip"] as const) {
+      const site = renderSite(hidden, { target });
+      expect([site.html, site.css, site.js].join("\n").match(/secret[ @.a-z/]*\d+/g)).toBeNull();
+    }
+  });
+
   it("follows the order of the parts", () => {
     const config = withForm(page("gradient"));
     const at = (parts: PageConfig["parts"]) => {

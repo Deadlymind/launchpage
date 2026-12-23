@@ -223,7 +223,7 @@ describe("hosting", () => {
   it("explains status 503 for outages only", () => {
     const server = (id: string) => hostsFor(doc(id).config).find((host) => host.id === "server");
     expect(server("maintenance")?.code?.map((one) => one.name)).toEqual(["Nginx", "Apache"]);
-    expect(server("minimalist")?.code?.[0].text).toContain("root /var/www/launchpage;");
+    expect(server("minimalist")?.code?.[0].text).toContain("root /var/www/website;");
   });
 
   it("writes a README about this page, whatever its name is", () => {
@@ -232,6 +232,8 @@ describe("hosting", () => {
     expect(text.split("\n")[0]).toBe("# Tea\\`pot \\# \\<b\\>");
     expect(text).toContain("Signups go to ``https://forms.test/a`b``.");
     expect(text).toContain("version-a/, version-b/");
+    // A headline that nobody has written yet makes no folder.
+    expect(hostingReadme({ ...config, headlines: [{ id: "a", text: "A" }, { id: "b", text: " " }] })).toContain("- `website/`");
     expect(text).toContain("SIL Open Font License: Inter.");
     expect(hostingReadme(doc("status").config)).toContain("ErrorDocument 503");
     expect(text).not.toMatch(/undefined|\[object/);
@@ -271,7 +273,7 @@ describe("pages on this device", () => {
     expect((await takeClassic()).map((one) => one.id)).toEqual(["proj_1"]);
     expect(await readPage("proj_1")).toMatchObject({ name: "Tea", config: oldConfig, samples: { "content.eyebrow": "Early access" } });
     expect(await listPages()).toEqual([expect.objectContaining({ id: "proj_1", name: "Tea", at: 1_700_000_000_000 })]);
-    expect((await classicLast())?.id).toBe("proj_1");
+    expect(classicLast()).toBe("proj_1");
     expect(classicCount()).toBe(2);
     expect(theirs()).toBe(before);
     expect(await takeClassic()).toEqual([]);
@@ -289,7 +291,7 @@ describe("pages on this device", () => {
     classic();
     await takeClassic();
     classic(headline("Tea at noon"), oldSamples, 1_700_000_100_000);
-    expect((await takeClassic()).map((one) => one.id)).toEqual(["proj_1"]);
+    expect(await takeClassic()).toEqual([expect.objectContaining({ id: "proj_1", twice: false })]);
     expect((await readPage("proj_1"))?.config.content.headline).toBe("Tea at noon");
     expect(await listPages()).toHaveLength(1);
   });
@@ -302,6 +304,7 @@ describe("pages on this device", () => {
     classic(headline("Tea at noon"), oldSamples, 1_700_000_100_000);
     const [second] = await takeClassic();
     expect(second.id === "proj_1").toBe(false);
+    expect(second.twice).toBe(true);
     expect((await readPage(second.id))?.config.content.headline).toBe("Tea at noon");
     expect((await readPage("proj_1"))?.name).toBe("Mine");
     // From now on the second one follows.

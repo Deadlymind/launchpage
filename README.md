@@ -17,7 +17,7 @@ Make the page people see before the website is there: coming soon, maintenance, 
 - **Two or three headlines to compare.** The ZIP then holds one complete page for each, and the signup form reports which one somebody saw.
 - **A picture for sharing**, made from the page, 1200 by 630 pixels.
 - **Versions.** The builder keeps one with every download and before a template or a file replaces the page, up to 40 for each page.
-- **Downloads.** A ZIP with HTML, CSS, script, pictures, typefaces, a README with steps for seven kinds of hosting and the project file, or one HTML file that holds everything.
+- **Downloads.** A ZIP with the finished website in a folder of its own, a README with steps for seven kinds of hosting and the project file beside it, or one HTML file that holds everything.
 
 The interface speaks 20 languages, also from right to left, and the example texts of the pages follow it.
 

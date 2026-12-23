@@ -1,13 +1,13 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import type { PageMeta } from "@/lib/projects";
+import type { News } from "@/lib/projects";
 import { firstOpening, type Opening } from "./opening";
 import { Workspace } from "./workspace";
 
 /** Finds out which page to open, and gives it a workspace of its own. */
 export function Builder() {
   const [opening, setOpening] = useState<Opening | null>(null);
-  const [news, setNews] = useState<PageMeta[]>([]);
+  const [news, setNews] = useState<News[]>([]);
   useEffect(() => {
     let active = true;
     void firstOpening().then((first) => {

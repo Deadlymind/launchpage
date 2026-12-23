@@ -3,7 +3,7 @@
 // status, price, progress, highlights, contact and footer.
 import { Plus, Trash2 } from "lucide-react";
 import { t } from "@/i18n";
-import { withHeadline } from "@/lib/export";
+import { withHeadline } from "@/lib/headlines";
 import { uid } from "@/lib/ids";
 import { LIMITS } from "@/lib/normalize";
 import { HEADLINE_IDS, type Highlight, type StatusLevel } from "@/lib/types";

@@ -97,13 +97,13 @@ function Row({ part, handle }: { part: string; handle?: ReactNode }) {
   );
 }
 
-/** How the page looks is below the edge of most windows. As long as it is, a strip at the edge says so and leads there. */
+/** How the page looks is below the edge of most windows. As long as it is, a strip under the list says so and leads there. */
 function LookBelow({ rows }: { rows: RefObject<HTMLElement | null> }) {
   useLocale();
   const [below, setBelow] = useState(false);
   useEffect(() => {
     const element = rows.current;
-    const list = element?.closest(".index");
+    const list = element?.closest(".index-list");
     if (!element || !list) return;
     const watch = new IntersectionObserver(([one]) => setBelow(!one.isIntersecting && one.boundingClientRect.top > list.getBoundingClientRect().top));
     watch.observe(element);
@@ -137,54 +137,56 @@ export function Contents({ short = false, onVersions }: { short?: boolean; onVer
   const kind = PAGE_TYPES.find((one) => one.id === config.pageType);
   const looks = useRef<HTMLDivElement>(null);
   return (
-    <nav className="index-list" aria-label={t("Contents of the page")}>
-      <Pick<PageType>
-        label="What is the page for?"
-        value={config.pageType}
-        options={PAGE_TYPES.map(({ id, label }) => ({ value: id, label }))}
-        hint={kind ? t(kind.description) : undefined}
-        onChange={(type) => {
-          void keep("before", t(PAGE_TYPES.find((one) => one.id === type)?.label ?? ""));
-          edit(() => applyPageType(doc, type));
-        }}
-      />
-      <h2>On the page</h2>
-      <Row part="brand" />
-      <Sortable items={parts.map((id) => ({ id }))} nameOf={({ id }) => partName(config, id)} onOrder={(next) => edit((now) => ({ ...now, parts: next.map(({ id }) => id) }))}>
-        {({ id }, handle) => <Row part={id} handle={handle} />}
-      </Sortable>
-      {blocks.length ? (
-        <Sortable items={blocks} nameOf={({ id }) => partName(config, `block.${id}`)} onOrder={(next) => edit((now) => ({ ...now, blocks: next }))} className="index-blocks">
-          {({ id }, handle) => <Row part={`block.${id}`} handle={handle} />}
+    <>
+      <nav className="index-list" aria-label={t("Contents of the page")}>
+        <Pick<PageType>
+          label="What is the page for?"
+          value={config.pageType}
+          options={PAGE_TYPES.map(({ id, label }) => ({ value: id, label }))}
+          hint={kind ? t(kind.description) : undefined}
+          onChange={(type) => {
+            void keep("before", t(PAGE_TYPES.find((one) => one.id === type)?.label ?? ""));
+            edit(() => applyPageType(doc, type));
+          }}
+        />
+        <h2>On the page</h2>
+        <Row part="brand" />
+        <Sortable items={parts.map((id) => ({ id }))} nameOf={({ id }) => partName(config, id)} onOrder={(next) => edit((now) => ({ ...now, parts: next.map(({ id }) => id) }))}>
+          {({ id }, handle) => <Row part={id} handle={handle} />}
         </Sortable>
-      ) : null}
-      <button type="button" className="row-add" aria-current={part === "add" ? "true" : undefined} disabled={full} onClick={() => open("add")}>
-        <Plus size={18} aria-hidden="true" />
-        <span>Add a section</span>
-      </button>
-      {full ? <p className="hint">{t("There is room for {count}.", { count: LIMITS.blocks })}</p> : null}
-      <Row part="footer" />
-      {short ? null : (
-        <>
-          <h2>Look</h2>
-          <div ref={looks}>
-            {LOOK.map((id) => (
-              <Row key={id} part={id} />
-            ))}
+        {blocks.length ? (
+          <Sortable items={blocks} nameOf={({ id }) => partName(config, `block.${id}`)} onOrder={(next) => edit((now) => ({ ...now, blocks: next }))} className="index-blocks">
+            {({ id }, handle) => <Row part={`block.${id}`} handle={handle} />}
+          </Sortable>
+        ) : null}
+        <button type="button" className="row-add" aria-current={part === "add" ? "true" : undefined} disabled={full} onClick={() => open("add")}>
+          <Plus size={18} aria-hidden="true" />
+          <span>Add a section</span>
+        </button>
+        {full ? <p className="hint">{t("There is room for {count}.", { count: LIMITS.blocks })}</p> : null}
+        <Row part="footer" />
+        {short ? null : (
+          <>
+            <h2>Look</h2>
+            <div ref={looks}>
+              {LOOK.map((id) => (
+                <Row key={id} part={id} />
+              ))}
+            </div>
+          </>
+        )}
+        <h2>When it is out</h2>
+        <Row part="search" />
+        {onVersions ? (
+          <div className="row">
+            <button type="button" className="row-name" onClick={onVersions}>
+              <History size={18} aria-hidden="true" />
+              <span>Versions</span>
+            </button>
           </div>
-        </>
-      )}
-      <h2>When it is out</h2>
-      <Row part="search" />
-      {onVersions ? (
-        <div className="row">
-          <button type="button" className="row-name" onClick={onVersions}>
-            <History size={18} aria-hidden="true" />
-            <span>Versions</span>
-          </button>
-        </div>
-      ) : null}
+        ) : null}
+      </nav>
       {short ? null : <LookBelow rows={looks} />}
-    </nav>
+    </>
   );
 }

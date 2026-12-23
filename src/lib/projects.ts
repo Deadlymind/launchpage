@@ -291,35 +291,39 @@ function classicPages(): ClassicPage[] {
  */
 const contentOf = ({ id, saved: { config, samples } }: ClassicPage): string => id + JSON.stringify(withTexts(config, samples), (key, value: unknown) => (key === "id" ? undefined : value));
 
-/** The page that was open last in the classic design, as this design knows it. */
-export async function classicLast(): Promise<PageMeta | undefined> {
-  let id: string | null = null;
+/** The page that was open last in the classic design, by the name it has there. */
+export const classicLast = (): string | null => {
   try {
-    id = localStorage.getItem(`${CLASSIC}last`);
+    return localStorage.getItem(`${CLASSIC}last`);
   } catch {
-    // Then there is none.
+    return null;
   }
-  return id === null ? undefined : (await listPages()).find((one) => one.classic?.id === id);
+};
+
+/** A page that has come over. `twice`: it was changed here as well, so this device now has both versions. */
+export interface News extends PageMeta {
+  twice: boolean;
 }
 
 /**
  * Takes over what was made or changed in the classic design since the last look. A page that nobody has changed here
  * follows the one over there. One that was changed on both sides stays in both versions. Answers what is new.
  */
-export function takeClassic(): Promise<PageMeta[]> {
+export function takeClassic(): Promise<News[]> {
   return inTurn(async () => {
     const seen = fromClassic(taken, classicPages(), contentOf);
     if (!seen.news.length) return [];
     let list = await readList();
     const entries: [string, unknown][] = [];
-    const fresh: PageMeta[] = [];
+    const fresh: News[] = [];
     for (const { id: from, at, saved } of seen.news) {
       const follows = list.find((one) => one.classic?.id === from && one.classic.at === one.at);
       const id = follows?.id ?? (list.some((one) => one.id === from) ? newPageId() : from);
       const meta: PageMeta = { id, name: nameOf(saved), at, size: sizeOf(saved), classic: { id: from, at } };
+      const others = list.filter((one) => one.id !== id);
       entries.push([draftKey(id), { version: 1, at, value: saved }]);
-      list = [meta, ...list.filter((one) => one.id !== id)];
-      fresh.push(meta);
+      list = [meta, ...others];
+      fresh.push({ ...meta, twice: others.some((one) => one.classic?.id === from) });
     }
     await writeKeys([...entries, [LIST, list]]);
     seen.taken();

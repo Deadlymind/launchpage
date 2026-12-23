@@ -2,6 +2,7 @@
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { t } from "@/i18n";
+import { onePress } from "@/lib/press";
 import { useLocale } from "@/use-locale";
 
 interface Props {
@@ -18,11 +19,25 @@ export function Window({ title, onClose, tools, className = "", children }: Prop
   useLocale();
   const id = useId();
   const sheet = useRef<HTMLDialogElement>(null);
+  /** Whether the press began beside the sheet. Words that are marked with the mouse often end there. */
+  const beside = useRef(false);
   useEffect(() => {
     if (!sheet.current?.open) sheet.current?.showModal();
   }, []);
   return (
-    <dialog ref={sheet} className={`window ${className}`} aria-labelledby={id} data-commands="" onClose={onClose} onClick={(event) => event.target === event.currentTarget && event.currentTarget.close()}>
+    <dialog
+      ref={sheet}
+      className={`window ${className}`}
+      aria-labelledby={id}
+      data-commands=""
+      onClose={onClose}
+      onPointerDown={(event) => {
+        beside.current = event.target === event.currentTarget;
+      }}
+      onClick={(event) => {
+        if (beside.current && event.target === event.currentTarget && onePress(event)) event.currentTarget.close();
+      }}
+    >
       <div className="window-in">
         <header className="on-wall">
           <h2 id={id}>{t(title)}</h2>

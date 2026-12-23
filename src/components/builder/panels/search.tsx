@@ -6,6 +6,7 @@ import { t } from "@/i18n";
 import { fileName, save, SendMenu, toast } from "@/kit";
 import { fileBaseName } from "@/lib/export";
 import { calm } from "@/lib/hooks";
+import { onePress } from "@/lib/press";
 import { isValidEndpoint, letterIcon } from "@/lib/render";
 import { CARD, cardConfig } from "@/lib/render/still";
 import { drawCard, isDrawn } from "@/lib/share";
@@ -95,7 +96,7 @@ function SharePicture() {
           <Picture config={card} sheet={CARD} />
           <p className="hint">Every download draws it anew, so it always shows the page as it is.</p>
           <div className="row-of-two">
-            <button type="button" className="btn" disabled={busy} onClick={() => void during(async () => save(await drawCard(config), name))}>
+            <button type="button" className="btn" disabled={busy} onClick={(event) => onePress(event) && void during(async () => save(await drawCard(config), name))}>
               <Download size={18} aria-hidden="true" />
               <span>Save the picture</span>
             </button>

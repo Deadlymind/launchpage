@@ -4,8 +4,10 @@ import { ClipboardCopy, Code, Download, ExternalLink, FileJson } from "lucide-re
 import { useEffect, useMemo, useState } from "react";
 import { t } from "@/i18n";
 import { copy, fileName, readableSize, save, toast } from "@/kit";
-import { fileBaseName, headlinesOf, projectJson, standaloneHtml } from "@/lib/export";
+import { fileBaseName, projectJson, standaloneHtml } from "@/lib/export";
+import { headlinesOf } from "@/lib/headlines";
 import { type Host, hostsFor } from "@/lib/hosting";
+import { onePress } from "@/lib/press";
 import { useLocale } from "@/use-locale";
 import { useDesk } from "../desk";
 import { Checklist, countOf, readiness } from "../launch-bar";
@@ -51,8 +53,8 @@ function OneFile({ onKeep }: { onKeep: () => void }) {
           type="button"
           className="btn"
           disabled={!ready}
-          onClick={() => {
-            if (!ready) return;
+          onClick={(event) => {
+            if (!ready || !onePress(event)) return;
             save(new Blob([ready.html], { type: "text/html;charset=utf-8" }), name);
             onKeep();
           }}
@@ -151,7 +153,7 @@ export function DownloadDialog({ busy, onZip, onClose }: { busy: boolean; onZip:
               {compared.length > 1 ? t("One complete page for each of your {count} headlines, with everything a web space needs.", { count: compared.length }) : "The page, its design, letters and pictures as separate files, and a README with the steps to put it online."}
             </p>
             <div className="way-do">
-              <button type="button" className="btn btn-main" disabled={busy} onClick={() => void onZip()}>
+              <button type="button" className="btn btn-main" disabled={busy} onClick={(event) => onePress(event) && void onZip()}>
                 <Download size={20} aria-hidden="true" />
                 <span>{busy ? t("Packaging your site…") : t("Download ZIP")}</span>
               </button>
@@ -162,7 +164,7 @@ export function DownloadDialog({ busy, onZip, onClose }: { busy: boolean; onZip:
             <h3>The project itself</h3>
             <p>To go on with later, on another computer or with somebody else. Import it in the builder. The ZIP file holds a copy as well.</p>
             <div className="way-do">
-              <button type="button" className="btn" onClick={() => save(projectJson(config), `${base}.launchpage.json`)}>
+              <button type="button" className="btn" onClick={(event) => onePress(event) && save(projectJson(config), `${base}.launchpage.json`)}>
                 <FileJson size={18} aria-hidden="true" />
                 <span>Export project (.json)</span>
               </button>

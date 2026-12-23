@@ -12,7 +12,7 @@ import { usePhoto, useTypefaces } from "@/lib/hooks-page";
 import { behindPage } from "@/lib/legibility";
 import { normalizeConfig } from "@/lib/normalize";
 import { partName } from "@/lib/outline";
-import { addVersion, draftKey, nameOf, newPageId, notePage, type PageMeta, readSaved, type Saved, setLastPage, sizeOf, type Why, writePage } from "@/lib/projects";
+import { addVersion, draftKey, nameOf, type News, newPageId, notePage, readSaved, type Saved, setLastPage, sizeOf, type Why, writePage } from "@/lib/projects";
 import { type Change, type Doc, editDoc, localize, textsOf } from "@/lib/samples";
 import { shareAsset } from "@/lib/share";
 import { useLocale } from "@/use-locale";
@@ -162,7 +162,7 @@ function Sheet({ onHeight, children }: { onHeight: (height: number) => void; chi
   );
 }
 
-export function Workspace({ opening, news, onOpen }: { opening: Opening; news: readonly PageMeta[]; onOpen: (opening: Opening) => void }) {
+export function Workspace({ opening, news, onOpen }: { opening: Opening; news: readonly News[]; onOpen: (opening: Opening) => void }) {
   const lang = useLocale();
   const compact = useMedia("(max-width: 799px)");
   const wide = useMedia("(min-width: 1180px)");
@@ -243,10 +243,11 @@ export function Workspace({ opening, news, onOpen }: { opening: Opening; news: r
   };
   const arrived = useEffectEvent(() => {
     const others = news.filter((one) => one.id !== id);
-    if (!others.length) return;
     const [first] = others;
-    if (others.length === 1) toast(<Say of={() => t("{name} from the classic design is here now", { name: first.name })} />, { id: "news", duration: 14_000, action: { label: <Say of={() => t("Open it")} />, onClick: () => void go(first.id) } });
-    else toast(<Say of={() => plural(others.length, "{count} page from the classic design is here now", "{count} pages from the classic design are here now")} />, { id: "news", duration: 14_000, action: { label: <Say of={() => t("Show my pages")} />, onClick: () => setDialog("pages") } });
+    if (!first) {
+      if (news.some((one) => one.twice)) toast(<Say of={() => t("This page was also changed here. Both versions are among your projects.")} />, { id: "news", duration: 14_000, action: { label: <Say of={() => t("Your projects")} />, onClick: () => setDialog("pages") } });
+    } else if (others.length === 1) toast(<Say of={() => t("{name} from the classic design is here now", { name: first.name })} />, { id: "news", duration: 14_000, action: { label: <Say of={() => t("Open it")} />, onClick: () => void go(first.id) } });
+    else toast(<Say of={() => plural(others.length, "{count} page from the classic design is here now", "{count} pages from the classic design are here now")} />, { id: "news", duration: 14_000, action: { label: <Say of={() => t("Your projects")} />, onClick: () => setDialog("pages") } });
   });
   useEffect(() => arrived(), []);
 

@@ -2,6 +2,7 @@
 // steps in the README that comes with it.
 import { locale, t } from "@/i18n";
 import { PAGE_TYPES } from "./defaults";
+import { headlinesOf, sitesOf } from "./headlines";
 import { fontNeeds, formState, safeUrl } from "./render";
 import { formatTarget, zonedToIso } from "./timezone";
 import type { PageConfig } from "./types";
@@ -17,14 +18,13 @@ export interface Host {
 
 const outage = (config: PageConfig): boolean => config.pageType === "maintenance" || config.pageType === "service-unavailable";
 
-const nginx = `server {
+const nginx = (folder: string) => `server {
   listen 80;
   server_name example.com;
-  root /var/www/launchpage;
+  root /var/www/${folder};
   index index.html;
 }`;
-const nginx503 = `# /var/www/maintenance
-root /var/www/maintenance;
+const nginx503 = (folder: string) => `root /var/www/${folder};
 error_page 503 /index.html;
 location = /index.html { internal; add_header Retry-After 3600 always; }
 location /assets/ { try_files $uri =404; }
@@ -38,29 +38,30 @@ Header always set Retry-After "3600"`;
 
 export function hostsFor(config: PageConfig): Host[] {
   const file = "index.html";
+  const [{ folder }] = sitesOf(config);
   return [
     {
       id: "netlify",
       name: "Netlify",
       address: "https://app.netlify.com/drop",
-      steps: () => [t("Unpack the ZIP file."), t("Open Netlify Drop and sign in."), t("Drag the unpacked folder onto the page. It is online a moment later."), t("Connect your own address in the domain settings of the site.")],
+      steps: () => [t("Unpack the ZIP file."), t("Open Netlify Drop and sign in."), t("Drag the folder “{folder}” onto the page. It is online a moment later.", { folder }), t("Connect your own address in the domain settings of the site.")],
     },
     {
       id: "vercel",
       name: "Vercel",
-      steps: () => [t("Unpack the ZIP file."), t("Open a terminal in the unpacked folder and run the command below."), t("When it asks for a framework, choose Other. There is nothing to build."), t("Connect your own address in the domain settings of the project.")],
+      steps: () => [t("Unpack the ZIP file."), t("Open a terminal in the folder “{folder}” and run the command below.", { folder }), t("When it asks for a framework, choose Other. There is nothing to build."), t("Connect your own address in the domain settings of the project.")],
       code: [{ name: t("Command"), text: "npx vercel deploy --prod" }],
     },
     {
       id: "cloudflare",
       name: "Cloudflare Pages",
       address: "https://dash.cloudflare.com",
-      steps: () => [t("Unpack the ZIP file."), t("Create a Pages project in the dashboard and upload the extracted folder."), t("Add your own address under Custom domains.")],
+      steps: () => [t("Unpack the ZIP file."), t("Create a Pages project in the dashboard and upload the folder “{folder}”.", { folder }), t("Add your own address under Custom domains.")],
     },
     {
       id: "github",
       name: "GitHub Pages",
-      steps: () => [t("Unpack the ZIP file."), t("Push the files to a repository."), t("Open Pages settings and publish from your branch’s root folder."), t("Enter your own address there as well, if you have one.")],
+      steps: () => [t("Unpack the ZIP file."), t("Push what is in the folder “{folder}” to a repository.", { folder }), t("Open Pages settings and publish from your branch’s root folder."), t("Enter your own address there as well, if you have one.")],
     },
     {
       id: "webspace",
@@ -68,27 +69,27 @@ export function hostsFor(config: PageConfig): Host[] {
       steps: () => [
         t("Unpack the ZIP file."),
         t("Keep a copy of the {file} that is there now.", { file }),
-        t("Upload everything inside the folder to the folder of your website, usually {folder}.", { folder: "public_html" }),
+        t("Upload everything inside “{folder}” to the folder of your web space, usually {target}.", { folder, target: "public_html" }),
       ],
     },
     {
       id: "s3",
       name: "Amazon S3",
-      steps: () => [t("Unpack the ZIP file."), t("Create a bucket and switch on static website hosting."), t("Upload to a static website bucket and set {file} as the index.", { file }), t("Allow everybody to read the files in the bucket.")],
+      steps: () => [t("Unpack the ZIP file."), t("Create a bucket and switch on static website hosting."), t("Upload everything inside “{folder}” and set {file} as the index.", { folder, file }), t("Allow everybody to read the files in the bucket.")],
     },
     {
       id: "server",
       name: "Nginx / Apache",
       steps: () =>
         outage(config)
-          ? [t("Copy the unpacked folder onto the server."), t("Add the lines below to the server block, or to a file named {file} for Apache.", { file: ".htaccess" }), t("Load the settings again. Every address now shows this page and answers with status 503, which tells search engines to come back later.")]
-          : [t("Copy the unpacked folder onto the server."), t("Point the server at it, for Nginx as shown below."), t("Load the settings again.")],
+          ? [t("Copy the folder “{folder}” onto the server.", { folder }), t("Add the lines below to the server block, or to a file named {file} for Apache.", { file: ".htaccess" }), t("Load the settings again. Every address now shows this page and answers with status 503, which tells search engines to come back later.")]
+          : [t("Copy the folder “{folder}” onto the server.", { folder }), t("Point the server at it, for Nginx as shown below."), t("Load the settings again.")],
       code: outage(config)
         ? [
-            { name: "Nginx", text: nginx503 },
+            { name: "Nginx", text: nginx503(folder) },
             { name: "Apache", text: apache503 },
           ]
-        : [{ name: "Nginx", text: nginx }],
+        : [{ name: "Nginx", text: nginx(folder) }],
     },
   ];
 }
@@ -103,7 +104,7 @@ function code(value: string): string {
 
 /** README.md, which comes with every ZIP. */
 export function hostingReadme(config: PageConfig): string {
-  const { countdown, form, seo, contact, headlines } = config;
+  const { countdown, form, seo, contact } = config;
   const type = PAGE_TYPES.find((one) => one.id === config.pageType)?.label ?? "Coming soon";
   const name = config.brand.name.replace(/[\r\n]/g, " ").replace(/[\\`*_[\]<>#&]/g, "\\$&") || t("My site");
   const iso = countdown.enabled ? zonedToIso(countdown.target, countdown.timezone) : null;
@@ -111,20 +112,22 @@ export function hostingReadme(config: PageConfig): string {
   const state = formState(config);
   const families = fontNeeds(config).map((need) => need.family);
   const file = (path: string, what: string) => `- \`${path}\`: ${what}`;
-  const compared = headlines.length > 1;
+  const inside = (path: string, what: string) => `  ${file(path, what)}`;
+  const compared = headlinesOf(config).length > 1;
+  const [{ folder }] = sitesOf(config);
 
   const parts: string[][] = [
-    [`# ${name}`, t(type), t("This folder is a complete website made with LaunchPage. It needs no build, no database and no program on the server.")],
+    [`# ${name}`, t(type), t("A complete website, made with LaunchPage. It needs no build, no database and no program on the server.")],
     [
       `## ${t("What is inside")}`,
       [
-        ...(compared ? [file("version-a/, version-b/", t("one complete page for each headline you compare"))] : []),
-        file("index.html", t("the page")),
-        file("assets/css/styles.css", t("its design")),
-        file("assets/js/main.js", t("the countdown and the signup form")),
-        file("assets/images/, assets/fonts/", t("pictures and typefaces, if the page has any")),
-        file("robots.txt", seo.noindex ? t("asks search engines to stay away") : t("lets search engines in")),
-        file("launchpage-project.json", t("open it in LaunchPage to go on editing")),
+        compared ? file(sitesOf(config).map((one) => `${one.folder}/`).join(", "), t("one complete page for each headline you compare")) : file(`${folder}/`, t("what goes online")),
+        inside("index.html", t("the page")),
+        inside("assets/css/styles.css", t("its design")),
+        inside("assets/js/main.js", t("the countdown and the signup form")),
+        inside("assets/images/, assets/fonts/", t("pictures and typefaces, if the page has any")),
+        inside("robots.txt", seo.noindex ? t("asks search engines to stay away") : t("lets search engines in")),
+        file("launchpage-project.json", t("open it in LaunchPage to go on editing. It also holds what is hidden on the page, so it does not go online")),
       ].join("\n"),
     ],
     [
@@ -148,7 +151,7 @@ export function hostingReadme(config: PageConfig): string {
         ...(families.length ? [`- ${t("The typefaces that come with it are open source, under the SIL Open Font License: {names}.", { names: families.join(", ") })}`] : []),
       ].join("\n"),
     ],
-    [`## ${t("Look at it first")}`, t("Open {file} in a browser, or run this command in the folder:", { file: code(compared ? "version-a/index.html" : "index.html") }), "```bash\nnpx serve .\n```"],
+    [`## ${t("Look at it first")}`, t("Open {file} in a browser, or run this command in the unpacked folder:", { file: code(`${folder}/index.html`) }), `\`\`\`bash\nnpx serve ${folder}\n\`\`\``],
     [`## ${t("Put it online")}`, ...(compared ? [t("Upload the contents of one of the version folders, or both to two addresses.")] : [])],
     ...hostsFor(config).map((host) => [
       `### ${host.name}`,

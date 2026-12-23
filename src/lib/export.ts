@@ -1,23 +1,13 @@
 // Everything a page can be saved as.
 import { fontFiles } from "./font-files";
+import { sitesOf } from "./headlines";
 import { hostingReadme } from "./hosting";
 import { fontNeeds, type RenderOptions, renderSite, type RenderResult } from "./render";
 import { slug } from "./render/urls";
 import { fontsReady, installCustomFonts, isDrawn, measureWith, shareAsset } from "./share";
-import { HEADLINE_IDS, type HeadlineId, type PageConfig } from "./types";
+import type { PageConfig } from "./types";
 
 export const fileBaseName = (config: PageConfig): string => slug(config.brand.name, "launchpage");
-
-/** The page with another of its headlines. */
-export function withHeadline(config: PageConfig, id: HeadlineId): PageConfig {
-  const headline = config.headlines.find((one) => one.id === id);
-  if (!headline) return config;
-  // The title in the search results stays the same: only the page is compared.
-  return { ...config, headline: id, content: { ...config.content, headline: headline.text } };
-}
-
-/** The headlines that are compared, without the ones nobody has written yet. */
-export const headlinesOf = (config: PageConfig): HeadlineId[] => HEADLINE_IDS.filter((id) => config.headlines.some((one) => one.id === id && one.text.trim()));
 
 /** The finished page with its fonts. The letters are measured with them, so that the headline fits exactly. */
 export async function finish(config: PageConfig, target: "inline" | "zip", preview?: RenderOptions["preview"]): Promise<RenderResult> {
@@ -53,19 +43,20 @@ function bytesFrom(dataUrl: string): Uint8Array {
 export const projectFile = (config: PageConfig) => ({ app: "LaunchPage", format: 1, exportedAt: new Date().toISOString(), config });
 export const projectJson = (config: PageConfig): Blob => new Blob([JSON.stringify(projectFile(config), null, 2)], { type: "application/json" });
 
-/** The page and its files as an archive. With headlines to compare, each has a folder of its own. */
+/**
+ * The page and its files as an archive. What goes online has a folder of its own. The project stays outside of it,
+ * because it also holds what is hidden on the page.
+ */
 export async function buildZip(config: PageConfig): Promise<Blob> {
   const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
-  const versions = headlinesOf(config);
-  const folders: { folder: string; page: PageConfig }[] = versions.length > 1 ? versions.map((id) => ({ folder: `version-${id}/`, page: withHeadline(config, id) })) : [{ folder: "", page: config }];
-  for (const { folder, page } of folders) {
+  for (const { folder, page } of sitesOf(config)) {
     const site = await finish(await withFreshCard(page), "zip");
-    zip.file(`${folder}index.html`, site.html);
-    zip.file(`${folder}assets/css/styles.css`, site.css);
-    if (site.js) zip.file(`${folder}assets/js/main.js`, site.js);
-    for (const file of site.files) zip.file(folder + file.path, file.dataUrl ? bytesFrom(file.dataUrl) : (file.text ?? ""));
-    zip.file(`${folder}robots.txt`, config.seo.noindex ? "User-agent: *\nDisallow: /\n" : "User-agent: *\nAllow: /\n");
+    zip.file(`${folder}/index.html`, site.html);
+    zip.file(`${folder}/assets/css/styles.css`, site.css);
+    if (site.js) zip.file(`${folder}/assets/js/main.js`, site.js);
+    for (const file of site.files) zip.file(`${folder}/${file.path}`, file.dataUrl ? bytesFrom(file.dataUrl) : (file.text ?? ""));
+    zip.file(`${folder}/robots.txt`, config.seo.noindex ? "User-agent: *\nDisallow: /\n" : "User-agent: *\nAllow: /\n");
   }
   zip.file("README.md", hostingReadme(config));
   zip.file("launchpage-project.json", JSON.stringify(projectFile(config), null, 2));

@@ -247,7 +247,37 @@ test.describe("the workspace", () => {
     await shoot(page, "builder.phone-download");
     const { name, bytes } = await fileOf(page, () => page.getByRole("button", { name: "Download ZIP" }).click());
     expect(name).toMatch(/-site\.zip$/);
-    expect(await (await JSZip.loadAsync(bytes)).file("index.html")?.async("string")).toContain("Umbrellas for goldfish");
+    expect(await (await JSZip.loadAsync(bytes)).file("website/index.html")?.async("string")).toContain("Umbrellas for goldfish");
+  });
+
+  test("a double click opens a window that stays, and makes one file", async ({ page }) => {
+    await open(page, "/builder/?template=minimalist");
+    await button(page, "Versions").dblclick();
+    const sheet = page.locator("dialog[open]");
+    const name = field(page, "Name of the version");
+    await expect(name).toBeVisible();
+    // Words are marked with the mouse, and the hand goes too far.
+    await name.fill("Before lunch");
+    const box = await name.boundingBox();
+    if (!box) throw new Error("The field has no size.");
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width - 30, y);
+    await page.mouse.down();
+    await page.mouse.move(30, y, { steps: 5 });
+    await page.mouse.up();
+    await expect(sheet).toHaveCount(1);
+    await page.mouse.click(30, y);
+    await expect(sheet).toHaveCount(0);
+
+    const files: string[] = [];
+    page.on("download", (one) => files.push(one.suggestedFilename()));
+    await button(page, "Download").dblclick();
+    await button(page, "Download ZIP").dblclick();
+    await expect.poll(() => files.length).toBe(1);
+    await button(page, "Download single HTML").dblclick();
+    await expect.poll(() => files.length).toBe(2);
+    await page.waitForTimeout(900);
+    expect(files).toEqual(["nightbus-site.zip", "nightbus.html"]);
   });
 
   test("windows and panels, for the pictures", async ({ page }) => {
@@ -295,7 +325,8 @@ test.describe("what is downloaded", () => {
     const texts = await Promise.all(pages.map((one) => zip.file(one)?.async("string") ?? ""));
     const headlines = texts.map((html) => (/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? "").replace(/<[^>]+>/g, ""));
     expect(headlines.sort()).toEqual(["Raincoats for snails", "Umbrellas for goldfish"]);
-    expect(names.some((one) => one.endsWith("launchpage-project.json"))).toBe(true);
+    // The project also holds what is hidden. It stays outside of what goes online.
+    expect(names.filter((one) => !one.includes("/")).sort()).toEqual(["README.md", "launchpage-project.json"]);
     // Every file a page asks for is in the ZIP, beside it.
     for (const [at, html] of texts.entries()) {
       const folder = pages[at].slice(0, -"index.html".length);

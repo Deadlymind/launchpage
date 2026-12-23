@@ -4,6 +4,7 @@ import { t } from "@/i18n";
 import { fileName, readableSize, save, toast } from "@/kit";
 import { fileBaseName, finish } from "@/lib/export";
 import { useSeen } from "@/lib/hooks";
+import { onePress } from "@/lib/press";
 import { renderSite } from "@/lib/render";
 import type { PageConfig } from "@/lib/types";
 import { useLocale } from "@/use-locale";
@@ -130,7 +131,7 @@ export function Parcel({ config }: { config: PageConfig }) {
                 <dd className="num">{weight ? weight.outside : "…"}</dd>
               </div>
             </dl>
-            <button type="button" className="btn btn-main" onClick={() => void download()}>
+            <button type="button" className="btn btn-main" onClick={(event) => onePress(event) && void download()}>
               Download this page
             </button>
           </div>

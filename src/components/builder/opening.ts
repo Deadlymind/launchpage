@@ -1,5 +1,5 @@
 // What the builder opens: a page that the address asks for, the one of last time, or a sample.
-import { classicLast, lastPage, listPages, newPageId, openPage, type PageMeta, type Saved, takeClassic } from "@/lib/projects";
+import { classicLast, lastPage, listPages, type News, newPageId, openPage, type PageMeta, type Saved, takeClassic } from "@/lib/projects";
 import { type Start, takeStart } from "@/lib/start";
 import { docFromTemplate, TEMPLATES } from "@/lib/templates";
 
@@ -27,10 +27,12 @@ export async function stored(id: string): Promise<Opening | null> {
   return saved && { id, saved, own: true, stored: true, part: "intro" };
 }
 
-/** The page that was worked on last, except the ones in `without`. */
-export async function latest(without: readonly string[] = []): Promise<Opening | null> {
+/** The page that was worked on last, in either design, except the ones in `without`. `news` has just been changed in the classic one. */
+export async function latest(without: readonly string[] = [], news: readonly News[] = []): Promise<Opening | null> {
   const list = await listPages().catch((): PageMeta[] => []);
-  const ids = [lastPage(), (await classicLast().catch(() => undefined))?.id, ...list.map((one) => one.id)];
+  const there = classicLast();
+  const known = (pages: readonly PageMeta[]) => (there === null ? undefined : pages.find((one) => one.classic?.id === there)?.id);
+  const ids = [known(news), lastPage(), known(list), ...list.map((one) => one.id)];
   for (const id of new Set(ids)) {
     const opening = id && !without.includes(id) ? await stored(id).catch(() => null) : null;
     if (opening) return opening;
@@ -39,11 +41,11 @@ export async function latest(without: readonly string[] = []): Promise<Opening |
 }
 
 /** The first page of a visit, and what has arrived from the classic design since the last one. */
-export async function firstOpening(): Promise<{ opening: Opening; news: PageMeta[] }> {
-  const news = await takeClassic().catch((): PageMeta[] => []);
+export async function firstOpening(): Promise<{ opening: Opening; news: News[] }> {
+  const news = await takeClassic().catch((): News[] => []);
   const asked = new URLSearchParams(location.search);
   const template = asked.get("template");
   if (template && TEMPLATES.some((one) => one.id === template)) return { opening: sample(template, takeStart()), news };
   if (asked.get("new") === "1") return { opening: blank(), news };
-  return { opening: (await latest()) ?? sample(), news };
+  return { opening: (await latest([], news)) ?? sample(), news };
 }
