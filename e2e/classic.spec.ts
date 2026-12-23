@@ -1,5 +1,7 @@
 // Pages that people make in one design and look for in the other. Runs with both designs behind the real web server.
+import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+import JSZip from "jszip";
 import { listen, open, press, stored } from "./both/steps";
 import { png } from "./samples";
 
@@ -119,5 +121,26 @@ test("clearing the saved work clears it in both designs, and says so first", asy
   expect(await theirs(page)).toEqual({});
   await open(page, "/builder/", "classic");
   await expect(page.getByRole("dialog", { name: "Pick a template to start" })).toBeVisible();
+  expect(faults).toEqual([]);
+});
+
+test("what is hidden on a page stays out of the folder that goes online, in the classic design as well", async ({ page }) => {
+  const faults = listen(page);
+  await writeThere(page, "construction", "Corner bakery", "Bread from nine on Friday");
+  await page.getByRole("button", { name: "Footer", exact: true }).click();
+  await page.getByLabel("Footer text", { exact: true }).fill("Only for us: call Anna on 555-0143");
+  await page.getByRole("switch", { name: "Show footer", exact: true }).click();
+  await expect(page.getByLabel("Footer text", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: /^Download ZIP/ }).click()]);
+  const zip = await JSZip.loadAsync(readFileSync(await download.path()));
+  const files = await Promise.all(Object.values(zip.files).filter((one) => !one.dir).map(async (one) => ({ name: one.name, words: await one.async("string") })));
+  const names = files.map(({ name }) => name);
+  for (const name of ["website/index.html", "website/assets/css/styles.css", "website/robots.txt"]) expect(names).toContain(name);
+  // Beside the folder lie the instructions, which name it, and the project, which holds everything.
+  expect(names.filter((name) => !name.startsWith("website/")).sort()).toEqual(["README.md", "launchpage-project.json"]);
+  expect(files.find(({ name }) => name === "README.md")?.words).toContain("Upload **the contents of the folder `website`**");
+  expect(files.find(({ name }) => name === "website/index.html")?.words).toContain("Bread from nine on Friday");
+  expect(files.filter(({ words }) => words.includes("555-0143")).map(({ name }) => name)).toEqual(["launchpage-project.json"]);
   expect(faults).toEqual([]);
 });
