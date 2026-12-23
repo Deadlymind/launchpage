@@ -906,5 +906,6 @@
   "Open the builder, disconnect from the internet and keep working. Editing and downloading go on, because nothing is sent anywhere.": "エディターを開いたら、インターネットを切断してそのまま作業を続けてみてください。何も送信しないので、編集もダウンロードもできます。",
   "Last updated on 23 December 2026. If this policy changes, the new version appears on this page with a new date.": "最終更新日：2026年12月23日。このポリシーを変更した場合は、新しい版を日付とともにこのページに掲載します。",
   "Build your coming soon, maintenance or launch page: texts, sections, countdown, signup form, colours and type, with a live preview and a download at the end.": "近日公開、メンテナンス、告知のページを作成。文章、セクション、カウントダウン、登録フォーム、配色、書体を、ライブプレビューで確かめながら整え、最後にダウンロードできます。",
-  "Page builder": "ページエディター"
+  "Page builder": "ページエディター",
+  "The page": "ページ本体"
 }

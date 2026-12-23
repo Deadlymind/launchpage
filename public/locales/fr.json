@@ -906,5 +906,6 @@
   "Open the builder, disconnect from the internet and keep working. Editing and downloading go on, because nothing is sent anywhere.": "Ouvrez l’éditeur, coupez la connexion internet et continuez. La modification et le téléchargement fonctionnent toujours, puisque rien n’est envoyé nulle part.",
   "Last updated on 23 December 2026. If this policy changes, the new version appears on this page with a new date.": "Dernière mise à jour le 23 décembre 2026. Si cette politique change, la nouvelle version paraîtra sur cette page avec une nouvelle date.",
   "Build your coming soon, maintenance or launch page: texts, sections, countdown, signup form, colours and type, with a live preview and a download at the end.": "Créez votre page d’attente, de maintenance ou de lancement : textes, sections, compte à rebours, formulaire d’inscription, couleurs et polices, avec aperçu en direct et téléchargement à la fin.",
-  "Page builder": "Éditeur de page"
+  "Page builder": "Éditeur de page",
+  "The page": "La page"
 }

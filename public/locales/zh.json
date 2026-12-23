@@ -906,5 +906,6 @@
   "Open the builder, disconnect from the internet and keep working. Editing and downloading go on, because nothing is sent anywhere.": "打开编辑器，断开网络，继续操作试试。编辑和下载照常进行，因为本来就不向任何地方发送内容。",
   "Last updated on 23 December 2026. If this policy changes, the new version appears on this page with a new date.": "最后更新于 2026 年 12 月 23 日。本政策如有变动，新版本会连同新日期发布在本页。",
   "Build your coming soon, maintenance or launch page: texts, sections, countdown, signup form, colours and type, with a live preview and a download at the end.": "制作即将上线、维护或发布页面：文字、区块、倒计时、注册表单、配色和字体，实时预览，最后下载。",
-  "Page builder": "页面编辑器"
+  "Page builder": "页面编辑器",
+  "The page": "页面本身"
 }

@@ -906,5 +906,6 @@
   "Open the builder, disconnect from the internet and keep working. Editing and downloading go on, because nothing is sent anywhere.": "편집기를 연 뒤 인터넷을 끊고 계속 작업해 보세요. 아무것도 전송하지 않으므로 편집과 다운로드가 그대로 됩니다.",
   "Last updated on 23 December 2026. If this policy changes, the new version appears on this page with a new date.": "최종 업데이트: 2026년 12월 23일. 방침이 바뀌면 새 버전이 새 날짜와 함께 이 페이지에 게시됩니다.",
   "Build your coming soon, maintenance or launch page: texts, sections, countdown, signup form, colours and type, with a live preview and a download at the end.": "출시 예고, 점검, 런칭 페이지를 만드세요. 글, 섹션, 카운트다운, 가입 양식, 색과 글꼴을 실시간 미리보기로 확인하고 마지막에 다운로드합니다.",
-  "Page builder": "페이지 편집기"
+  "Page builder": "페이지 편집기",
+  "The page": "페이지"
 }
