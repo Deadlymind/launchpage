@@ -111,6 +111,7 @@ src/
     storage.ts             localStorage projects
     timezone.ts            Time-zone aware date → UTC conversion
     assets.ts              Image downscaling and font uploads
+    bare.ts                Takes the camera's notes, such as the place, out of a picture file
 ```
 
 The renderer (`src/lib/render`) is framework-free: the preview, thumbnails and all export formats call the same `renderSite(config, { target: "inline" | "zip" })` function, so what you see is exactly what you ship.
@@ -138,6 +139,7 @@ The single-file HTML export works the same way: rename it to `index.html` and up
 ## Notes & limits
 
 - Browser storage is about 5 MB per site. Large images are automatically downscaled (logo 800 px, background 2400 px) and compressed; the Projects dialog shows usage. Export project JSON files for backups.
+- What a camera or a program wrote into a picture, such as the place, the time and the name of the phone, is taken out before it is stored or exported, without touching a pixel.
 - Custom `<head>` code runs in the exported page and inside the sandboxed preview iframe (which cannot access the editor's storage).
 - Uploaded fonts are bundled with your site — make sure their license allows web embedding.
 

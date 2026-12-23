@@ -1,4 +1,5 @@
 import JSZip from "jszip";
+import { barePictures } from "./assets";
 import type { PageConfig } from "./types";
 import { renderSite } from "./render";
 import { deploymentReadme, SITE_FOLDER } from "./deploy-readme";
@@ -25,7 +26,7 @@ export function downloadBlob(blob: Blob, filename: string) {
 }
 
 export function standaloneHtml(config: PageConfig): string {
-  return renderSite(config, { target: "inline" }).html;
+  return renderSite(barePictures(config), { target: "inline" }).html;
 }
 
 export function downloadHtml(config: PageConfig) {
@@ -51,7 +52,7 @@ function dataUrlToBytes(dataUrl: string): Uint8Array {
  * holds what is hidden on the page.
  */
 export async function buildZip(config: PageConfig): Promise<Blob> {
-  const site = renderSite(config, { target: "zip" });
+  const site = renderSite(barePictures(config), { target: "zip" });
   const zip = new JSZip();
   zip.file(`${SITE_FOLDER}/index.html`, site.html);
   zip.file(`${SITE_FOLDER}/assets/css/styles.css`, site.css);
@@ -75,7 +76,7 @@ export async function downloadZip(config: PageConfig) {
 }
 
 export function projectFile(config: PageConfig) {
-  return { app: "LaunchPage", format: 1, exportedAt: new Date().toISOString(), config };
+  return { app: "LaunchPage", format: 1, exportedAt: new Date().toISOString(), config: barePictures(config) };
 }
 
 export function downloadProjectJson(config: PageConfig) {

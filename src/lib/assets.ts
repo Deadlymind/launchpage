@@ -1,6 +1,7 @@
 import { locale, t } from "@/i18n";
-import type { Asset, FontAsset } from "./types";
+import type { Asset, FontAsset, PageConfig } from "./types";
 import { uid } from "./defaults";
+import { bareAddress } from "./bare";
 
 function readAsDataUrl(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -20,19 +21,31 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+/** The page for others: pictures stored by earlier versions may still say where and by whom they were taken. */
+export function barePictures(config: PageConfig): PageConfig {
+  const one = (asset: Asset | null) => asset && { ...asset, dataUrl: bareAddress(asset.dataUrl) };
+  return {
+    ...config,
+    brand: { ...config.brand, logo: one(config.brand.logo) },
+    design: { ...config.design, background: { ...config.design.background, image: one(config.design.background.image) } },
+    seo: { ...config.seo, favicon: one(config.seo.favicon) },
+  };
+}
+
 export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 
 /**
  * Reads an image upload. Raster images larger than `maxSize` px are downscaled
  * (keeps exported pages fast and projects small enough for localStorage).
- * SVG, GIF and ICO files are kept byte-for-byte.
+ * SVG, GIF and ICO files are kept as they are.
+ * The place and the names that a camera wrote into a photo never come along.
  */
 export async function readImage(file: File, maxSize: number, quality = 0.86): Promise<Asset> {
   if (!file.type.startsWith("image/") && !/\.(ico|svg)$/i.test(file.name)) {
     throw new Error("Please choose an image file.");
   }
   if (file.size > MAX_UPLOAD_BYTES) throw new Error("Images must be 8 MB or smaller.");
-  const original = await readAsDataUrl(file);
+  const original = bareAddress(await readAsDataUrl(file));
   const mime = file.type || (file.name.endsWith(".svg") ? "image/svg+xml" : "image/x-icon");
   const passthrough = /svg|gif|icon|ico/i.test(mime);
   if (passthrough) return { id: uid("img"), name: file.name, mime, dataUrl: original };
