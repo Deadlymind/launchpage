@@ -157,4 +157,9 @@
     font-size: 16px;
     font-stretch: 100%;
   }
+  /* Our typeface has no Cyrillic, and what stands in for it can be a wide one. */
+  .gallery-list h2:is(:lang(ru), :lang(uk)) {
+    font-size: 14.5px;
+    letter-spacing: -0.03em;
+  }
 }

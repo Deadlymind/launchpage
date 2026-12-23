@@ -124,7 +124,7 @@ export function hostingReadme(config: PageConfig): string {
         compared ? file(sitesOf(config).map((one) => `${one.folder}/`).join(", "), t("one complete page for each headline you compare")) : file(`${folder}/`, t("what goes online")),
         inside("index.html", t("the page")),
         inside("assets/css/styles.css", t("its design")),
-        inside("assets/js/main.js", t("the countdown and the signup form")),
+        inside("assets/js/main.js", t("a small script, if the page needs one")),
         inside("assets/images/, assets/fonts/", t("pictures and typefaces, if the page has any")),
         inside("robots.txt", seo.noindex ? t("asks search engines to stay away") : t("lets search engines in")),
         file("launchpage-project.json", t("open it in LaunchPage to go on editing. It also holds what is hidden on the page, so it does not go online")),
@@ -152,22 +152,29 @@ export function hostingReadme(config: PageConfig): string {
       ].join("\n"),
     ],
     [`## ${t("Look at it first")}`, t("Open {file} in a browser, or run this command in the unpacked folder:", { file: code(`${folder}/index.html`) }), `\`\`\`bash\nnpx serve ${folder}\n\`\`\``],
-    [`## ${t("Put it online")}`, ...(compared ? [t("Upload the contents of one of the version folders, or both to two addresses.")] : [])],
+    [`## ${t("Put it online")}`, ...(compared ? [t("Upload the contents of one of the version folders, or each of them to an address of its own.")] : [])],
     ...hostsFor(config).map((host) => [
       `### ${host.name}`,
       host.steps().map((step, at) => `${at + 1}. ${step}${host.address && at === 1 ? ` <${host.address}>` : ""}`).join("\n"),
       ...(host.code ?? []).map((one) => `${one.name}:\n\n\`\`\`\n${one.text}\n\`\`\``),
     ]),
-    [
-      `## ${t("The signup form")}`,
-      t("Signups go straight from the visitor’s browser to the address you entered. Formspree, Getform, Basin, FormSubmit, Web3Forms, a Google Apps Script or your own server can receive them."),
-      [
-        `- ${t("Sent in the background, the page says thank you itself. The service has to allow requests from other sites (CORS).")}`,
-        `- ${t("Sent as a classic form, the service shows its own page afterwards. Every service can do that.")}`,
-        `- ${t("A hidden field named {field} catches simple spam programs. Leave it empty when you test.", { field: code("_gotcha") })}`,
-        ...(compared ? [`- ${t("A field named {field} says which headline somebody saw.", { field: code("version") })}`] : []),
-      ].join("\n"),
-    ],
+    ...(state === "off" || state === "mail"
+      ? []
+      : [
+          [
+            `## ${t("The signup form")}`,
+            t("Signups go straight from the visitor’s browser to the address you entered. Formspree, Getform, Basin, FormSubmit, Web3Forms, a Google Apps Script or your own server can receive them."),
+            [
+              `- ${
+                form.submitMode === "ajax"
+                  ? t("The form is sent in the background, and the page says thank you itself. The service has to allow requests from other sites (CORS).")
+                  : t("The form is sent the classic way, and the service shows its own page afterwards. Every service can do that.")
+              }`,
+              `- ${t("A hidden field named {field} catches simple spam programs. Leave it empty when you test.", { field: code("_gotcha") })}`,
+              ...(compared ? [`- ${t("A field named {field} says which headline somebody saw.", { field: code("version") })}`] : []),
+            ].join("\n"),
+          ],
+        ]),
     [`## ${t("Change it later")}`, t("Open launchpage-project.json in LaunchPage. The HTML and the CSS are plain files as well, and can be edited by hand.")],
   ];
   return `${parts.map((part) => part.join("\n\n")).join("\n\n")}\n`;

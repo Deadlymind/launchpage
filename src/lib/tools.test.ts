@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { newBlock, newItem } from "./blocks";
 import { runChecks, visibleSamples } from "./checks";
 import { oldConfig, oldSamples } from "./fixtures/old-project";
+import { oldSample, oldSampleNotes } from "./fixtures/old-sample";
 import { hostingReadme, hostsFor } from "./hosting";
 import type { Rgb } from "./colour";
 import { coverFor, extremes, legible, onPhoto, pairsOf, ratioText } from "./legibility";
@@ -311,6 +312,33 @@ describe("pages on this device", () => {
     classic(headline("Tea at one"), oldSamples, 1_700_000_200_000);
     expect((await takeClassic()).map((one) => one.id)).toEqual([second.id]);
     expect(await listPages()).toHaveLength(2);
+  });
+
+  it("keeps both versions when the browser was closed before the list heard of the last change here", async () => {
+    classic();
+    await takeClassic();
+    const mine = await readPage("proj_1");
+    const changed = { ...mine, config: { ...oldConfig, content: { ...oldConfig.content, headline: "Tea at ten" } } };
+    shelf.set(draftKey("proj_1"), { version: 1, at: 1_700_000_050_000, value: changed });
+    classic(headline("Tea at noon"), oldSamples, 1_700_000_100_000);
+    expect(await takeClassic()).toEqual([expect.objectContaining({ twice: true })]);
+    expect((await readPage("proj_1"))?.config.content.headline).toBe("Tea at ten");
+    expect(await listPages()).toHaveLength(2);
+  });
+
+  it("leaves out the sample that the classic builder stores by itself on a first visit", async () => {
+    // Nine o'clock in Berlin on 22 January, thirty days after the visit.
+    const visit = Date.UTC(2026, 11, 23, 8);
+    classic(oldSample, oldSampleNotes, visit);
+    expect(await takeClassic()).toEqual([]);
+    expect(await listPages()).toEqual([]);
+    expect(classicCount()).toBe(2);
+    // With a date, or with a word of the visitor's own, it is a page.
+    classic({ ...oldSample, countdown: { ...oldSample.countdown, target: "2027-03-01T09:00" } }, oldSampleNotes, visit);
+    expect(await takeClassic()).toHaveLength(1);
+    classic({ ...oldSample, content: { ...oldSample.content, headline: "Tea at ten" } }, oldSampleNotes, visit);
+    expect(await takeClassic()).toHaveLength(1);
+    expect((await readPage("proj_1"))?.config.content.headline).toBe("Tea at ten");
   });
 
   it("does not bring back what was deleted here", async () => {

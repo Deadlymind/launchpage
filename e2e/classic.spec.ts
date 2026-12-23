@@ -58,6 +58,23 @@ test("a page goes on in the new design, and stays as it was in the classic one",
   expect(faults).toEqual([]);
 });
 
+test("whoever has only looked at the classic builder finds nothing of it among the pages here", async ({ page }) => {
+  const faults = listen(page);
+  await page.goto("/builder/");
+  await expect(page.getByRole("dialog", { name: "Pick a template to start" })).toBeVisible();
+  // The classic design stores the sample it opens with by itself.
+  await expect.poll(async () => Object.keys(await theirs(page)).length).toBeGreaterThan(2);
+  const before = await theirs(page);
+  // The button is within reach, although the window with the templates lies over the page.
+  await press(page, "classic");
+  await expect(page.locator(".bar-state")).toHaveText("Example");
+  await expect(page.getByRole("textbox", { name: "Project name" })).toHaveValue("Nightbus");
+  await page.getByRole("button", { name: "Your projects", exact: true }).click();
+  await expect(page.getByText("No page has been changed yet.")).toBeVisible();
+  expect(await theirs(page)).toEqual(before);
+  expect(faults).toEqual([]);
+});
+
 test("going back and forth brings every page once, in any language", async ({ page }) => {
   const faults = listen(page);
   await writeThere(page, "minimalist", "Umbrellas", "Rain at last");

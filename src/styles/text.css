@@ -217,3 +217,9 @@
     width: 62%;
   }
 }
+@media (max-width: 349px) {
+  .faq summary {
+    gap: 12px;
+    font-size: 18px;
+  }
+}

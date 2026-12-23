@@ -6,6 +6,7 @@ import { t } from "@/i18n";
 import { uid } from "./ids";
 import { normalizeConfig } from "./normalize";
 import { type Doc, readOldSamples, withTexts } from "./samples";
+import { zonedToEpoch } from "./timezone";
 import type { Asset, PageConfig } from "./types";
 
 /** What is stored of a page. */
@@ -168,17 +169,15 @@ export function fingerprint(text: string): string {
 
 export function packVersions(versions: readonly Version[]): Stored {
   const files: Record<string, string> = {};
-  return {
-    versions: versions.map((version) => ({
-      ...version,
-      config: eachFile(version.config, (dataUrl) => {
-        const key = fingerprint(dataUrl);
-        files[key] = dataUrl;
-        return placeholder + key;
-      }),
-    })),
-    files,
+  // Most versions hold the same pictures, and each of those is some million letters long: they are read once.
+  const names = new Map<string, string>();
+  const nameFor = (dataUrl: string): string => {
+    const key = names.get(dataUrl) ?? fingerprint(dataUrl);
+    names.set(dataUrl, key);
+    files[key] = dataUrl;
+    return placeholder + key;
   };
+  return { versions: versions.map((version) => ({ ...version, config: eachFile(version.config, nameFor) })), files };
 }
 
 export function unpackVersions(stored: Stored | undefined): Version[] {
@@ -289,7 +288,20 @@ function classicPages(): ClassicPage[] {
  * What makes a page another one. The classic design stores a page again on every visit, and its samples in the
  * language of the moment. So samples count by their English text, and entries without their ids.
  */
-const contentOf = ({ id, saved: { config, samples } }: ClassicPage): string => id + JSON.stringify(withTexts(config, samples), (key, value: unknown) => (key === "id" ? undefined : value));
+const textOf = ({ config, samples }: Saved, without: readonly string[]): string => JSON.stringify(withTexts(config, samples), (key, value: unknown) => (without.includes(key) ? undefined : value));
+const contentOf = ({ id, saved }: ClassicPage): string => id + textOf(saved, ["id"]);
+
+/**
+ * On a first visit the classic builder stores the sample it opens with by itself, before anybody has done anything.
+ * That is no page of the visitor's: same content, and a countdown that ends thirty days from then.
+ */
+const SAMPLE_THERE = "1to0k4d1v4sf3x27o";
+const DAY = 86_400_000;
+function isSample({ at, saved }: ClassicPage): boolean {
+  const { target, timezone } = saved.config.countdown;
+  const end = zonedToEpoch(target, timezone);
+  return Math.abs(end - at - 30 * DAY) < DAY && fingerprint(textOf(saved, ["id", "target", "timezone"])) === SAMPLE_THERE;
+}
 
 /** The page that was open last in the classic design, by the name it has there. */
 export const classicLast = (): string | null => {
@@ -311,13 +323,24 @@ export interface News extends PageMeta {
  */
 export function takeClassic(): Promise<News[]> {
   return inTurn(async () => {
-    const seen = fromClassic(taken, classicPages(), contentOf);
+    const seen = fromClassic(
+      taken,
+      classicPages().filter((one) => !isSample(one)),
+      contentOf,
+    );
     if (!seen.news.length) return [];
+    /** Still what came over. The page itself says it: when the browser was closed at once, the list has not heard of the last change. */
+    const untouched = async ({ id, name, at, classic }: PageMeta): Promise<boolean> => {
+      if (classic?.at !== at) return false;
+      const here = await readPage(id);
+      return !here || (nameOf(here) === name && !fromClassic(taken, [{ id: classic.id, at, saved: here }], contentOf).news.length);
+    };
     let list = await readList();
     const entries: [string, unknown][] = [];
     const fresh: News[] = [];
     for (const { id: from, at, saved } of seen.news) {
-      const follows = list.find((one) => one.classic?.id === from && one.classic.at === one.at);
+      let follows: PageMeta | undefined;
+      for (const one of list) if (!follows && one.classic?.id === from && (await untouched(one))) follows = one;
       const id = follows?.id ?? (list.some((one) => one.id === from) ? newPageId() : from);
       const meta: PageMeta = { id, name: nameOf(saved), at, size: sizeOf(saved), classic: { id: from, at } };
       const others = list.filter((one) => one.id !== id);

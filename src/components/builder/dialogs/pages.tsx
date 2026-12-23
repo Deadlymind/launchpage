@@ -199,7 +199,7 @@ export function PagesDialog({ current, onClose, onOpen, onNew, onImport, onRenam
                         <bdi>{name}</bdi>
                       </h3>
                     )}
-                    <p className="quiet">{open ? t("Open now") : now ? ago(page.at, now, lang) : ""}</p>
+                    <p className="quiet">{open ? t("This one is open") : now ? ago(page.at, now, lang) : ""}</p>
                     <div className="page-tools">
                       <button type="button" className="icon-button" aria-label={t("Rename {name}", { name })} title={t("Rename")} onClick={() => setRenaming(page.id)}>
                         <Pencil size={18} aria-hidden="true" />

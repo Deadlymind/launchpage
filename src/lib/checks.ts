@@ -159,7 +159,7 @@ export function runChecks({ config, samples }: Doc, options: { now: number; phot
       detail: why === "empty" ? t("It has no address yet.") : why === "example" ? t("Its address is still an example.") : t("It opens the front page of the network, not your page there."),
     });
   }
-  if (links.length && !dead) add({ id: "links", level: "good", part: links[0].part, field: links[0].field, title: t("Every link has an address"), detail: plural(links.length, "{count} link looked at. Whether the pages behind them exist, only a click can tell.", "{count} links looked at. Whether the pages behind them exist, only a click can tell.") });
+  if (links.length && !dead) add({ id: "links", level: "good", part: links[0].part, field: links[0].field, title: t("Every link has an address"), detail: plural(links.length, "{count} link looked at. Whether the page behind it exists, only a click can tell.", "{count} links looked at. Whether the pages behind them exist, only a click can tell.") });
 
   // Contrast
   const weak = pairsOf(config, options.photo).filter((pair) => pair.ratio < pair.wanted);

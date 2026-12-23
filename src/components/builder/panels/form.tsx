@@ -30,7 +30,11 @@ export function FormPanel() {
       />
       {good ? (
         <Note tone="good">
-          <p>Signups go straight from the visitor&apos;s browser to this address. Success is shown only after it has answered with a 2xx status.</p>
+          {form.submitMode === "ajax" ? (
+            <p>Signups go straight from the visitor&apos;s browser to this address. The success message appears once it has confirmed them.</p>
+          ) : (
+            <p>Signups go straight from the visitor&apos;s browser to this address, and the page of the service opens.</p>
+          )}
         </Note>
       ) : (
         <>
