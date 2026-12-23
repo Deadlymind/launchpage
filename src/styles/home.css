@@ -121,8 +121,14 @@
   display: flex;
   align-items: center;
   width: calc(var(--fw) * var(--k) * 1px);
+  /* Long words, such as "Produkteinführung", make it wider than the poster instead of being torn. */
+  min-width: min-content;
   background: #fff;
   color: #1f0b04;
+}
+.front-bar :is(p, .btn) {
+  overflow-wrap: normal;
+  hyphens: manual;
 }
 .front-bar .btn {
   flex: 1;
@@ -135,7 +141,7 @@
   color: #1f0b04;
 }
 .front-bar p {
-  flex: none;
+  min-width: min-content;
   max-width: 46%;
   padding: 0 18px;
   line-height: 1.15;
@@ -361,6 +367,13 @@
     position: relative;
     height: 1064px;
     margin-top: 18px;
+  }
+  .front-bar {
+    inset-inline-start: 50%;
+    translate: -50% 0;
+  }
+  [dir="rtl"] .front-bar {
+    translate: 50% 0;
   }
   .front-bar .btn {
     min-height: 56px;

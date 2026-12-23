@@ -90,18 +90,20 @@ test.describe("the wall", () => {
     expect(problems).toEqual([]);
   });
 
-  test("tears no word of a headline, in any language", async ({ page }) => {
-    for (const lang of ["ar", "hi", "ur", "bn", "ru", "ko", "en"]) {
+  test("tears no word on a poster, nor in its name, in any language", async ({ page }) => {
+    test.slow();
+    for (const [lang, width] of [["ar", 1440], ["hi", 1440], ["ur", 1440], ["bn", 1440], ["ru", 1440], ["ko", 1440], ["en", 1440], ["de", 390], ["ru", 390], ["nl", 390], ["pl", 320]] as const) {
+      await page.setViewportSize({ width, height: 900 });
       await page.goto(`/?lang=${lang}`);
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       await calm(page);
-      const torn = await page.locator(".still").evaluateAll((all) =>
-        all.flatMap((one) => {
+      const torn = await page.evaluate(() => {
+        const headlines = [...document.querySelectorAll(".still")].map((one) => one.shadowRoot?.querySelector(".lp-headline"));
+        const range = document.createRange();
+        return [...headlines, ...document.querySelectorAll(".front-bar > *")].flatMap((part) => {
+          if (!part) return ["nothing there"];
           const found: string[] = [];
-          const headline = one.shadowRoot?.querySelector(".lp-headline");
-          if (!headline) return ["no headline"];
-          const range = document.createRange();
-          const walk = document.createTreeWalker(headline, NodeFilter.SHOW_TEXT);
+          const walk = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
           for (let text = walk.nextNode(); text; text = walk.nextNode()) {
             for (const word of (text.textContent ?? "").matchAll(/[\p{L}\p{M}\p{N}]{2,}/gu)) {
               range.setStart(text, word.index);
@@ -111,9 +113,9 @@ test.describe("the wall", () => {
             }
           }
           return found;
-        }),
-      );
-      expect(torn, lang).toEqual([]);
+        });
+      });
+      expect(torn, `${lang} at ${width}`).toEqual([]);
     }
   });
 
