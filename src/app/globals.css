@@ -192,3 +192,11 @@
     font-size: 10.3px;
   }
 }
+
+/* The third step has a word of thirteen letters in Russian. */
+@media (min-width: 640px) and (max-width: 767px) {
+  html:is([lang="ru"], [lang="uk"]) .grid.gap-8 > .flex.gap-4 h3.font-semibold {
+    font-size: 14px;
+    letter-spacing: -0.01em;
+  }
+}
