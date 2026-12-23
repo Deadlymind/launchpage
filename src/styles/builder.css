@@ -204,6 +204,18 @@
 .index-more span {
   margin-inline-end: auto;
 }
+/* "Apparence" stays one word beside the five symbols. */
+html:not([lang="en"]) .index-more {
+  gap: 7px;
+  text-align: start;
+}
+html:not([lang="en"]) .index-more span {
+  min-width: min-content;
+  font-size: 17px;
+  line-height: 1.2;
+  overflow-wrap: normal;
+  hyphens: manual;
+}
 .index-more:hover {
   background: var(--orange);
   color: #1f0b04;
