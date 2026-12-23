@@ -177,12 +177,15 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
   const importInput = useRef<HTMLInputElement>(null);
   const storageWarned = useRef(false);
+  /** What is in the store of this browser. */
+  const kept = useRef<{ config: PageConfig; name: string } | null>(null);
 
   /* ---- autosave */
   const persist = useCallback(
     (cfg: PageConfig, projectName: string) => {
       try {
         saveProject(session.id, projectName, cfg);
+        kept.current = { config: cfg, name: projectName };
         setProjects(listProjects());
         setSaveState("saved");
         storageWarned.current = false;
@@ -219,6 +222,8 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
   }, [config, name]);
   useEffect(() => {
     const flush = () => {
+      // Whoever only looks changes nothing: not even the time of the last change.
+      if (kept.current?.config === latest.current.config && kept.current.name === latest.current.name) return;
       persist(latest.current.config, latest.current.name);
     };
     window.addEventListener("pagehide", flush);
@@ -367,7 +372,8 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
       {/* Top bar */}
-      <header className="flex h-14 shrink-0 items-center gap-2 border-b px-2 sm:px-3">
+      {/* The gallery of a first visit lies over everything. The button for the other design can be reached above it. */}
+      <header className={cn("flex h-14 shrink-0 items-center gap-2 border-b px-2 sm:px-3", templateDialog === "new" && "[&_.ld-design]:z-60")}>
         <Link href="/" onClick={() => void persist(config, name)} className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-muted" aria-label="LaunchPage home">
           <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <RocketIcon className="size-4" />
@@ -375,7 +381,7 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
           <span className="hidden text-sm font-semibold xl:inline">LaunchPage</span>
         </Link>
         <div className="mx-1 hidden h-6 w-px bg-border sm:block" />
-        <div className="flex min-w-0 items-center gap-1">
+        <div className="flex min-w-0 items-center gap-1 max-[390px]:px-0!">
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -435,7 +441,8 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
           })}
         </div>
 
-        <div className="ms-auto flex items-center gap-0.5 md:ms-0">
+        {/* language.css spreads the groups of a header. This bar is full, and needs the room for the button of the design. Below 380 px the home page has it. */}
+        <div className="ms-auto flex items-center gap-0.5 max-[1050px]:gap-0.5! max-[390px]:px-0! max-[379px]:[&_.ld-design]:hidden! md:ms-0">
           <Tooltip>
             <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Undo" disabled={!canUndo} onClick={undo} />}>
               <Undo2Icon />

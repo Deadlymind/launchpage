@@ -29,7 +29,8 @@ export function TemplateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90vh] flex-col gap-0 p-0 sm:max-w-6xl">
+      {/* On a first visit it leaves the bar at the top free, where the button for the other design is. */}
+      <DialogContent className={cn("flex flex-col gap-0 p-0 sm:max-w-6xl", firstRun ? "max-h-[min(90vh,calc(100dvh-7.5rem))]" : "max-h-[90vh]")}>
         <DialogHeader className="border-b p-5 pb-4">
           <DialogTitle className="text-lg">{firstRun ? "Pick a template to start" : "Templates"}</DialogTitle>
           <DialogDescription>
