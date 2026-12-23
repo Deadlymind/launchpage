@@ -150,3 +150,33 @@
 .scrollbar-thin {
   scrollbar-width: thin;
 }
+
+/* The word for a launch page is long in some languages. It stays whole in the headline. */
+@media (max-width: 400px) {
+  html:is([lang="de"], [lang="es"], [lang="nl"]) h1.text-4xl {
+    font-size: clamp(1.7rem, 9.6vw, 2.1rem);
+  }
+  html[lang="nl"] h1.text-4xl {
+    font-size: clamp(1.7rem, 8.6vw, 2.1rem);
+  }
+}
+@media (max-width: 345px) {
+  html:not([lang="en"]) h2.text-3xl {
+    font-size: 1.6rem;
+  }
+  html:not([lang="en"]) button.text-xs.text-start {
+    gap: 5px;
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+}
+@media (min-width: 1024px) {
+  html:is([lang="de"], [lang="es"], [lang="nl"]) h1.text-4xl {
+    font-size: 3.2rem;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  html[lang="nl"] h1.text-4xl {
+    font-size: 2.8rem;
+  }
+}
