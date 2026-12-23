@@ -10,6 +10,10 @@ Design in the browser with a live preview, then export a standalone website (sin
 - Projects are stored in the browser (`localStorage`) and can be exported/imported as JSON
 - Exported pages are plain HTML + CSS + a ~3 KB vanilla JS runtime
 
+## Two designs
+
+Two designs of this app live at the same address: the classic one, which visitors see first, and the new one. The button in the header changes between them, and a cookie remembers the choice. This branch holds the classic design; the new one is in the branch [`new-design`](https://github.com/Deadlymind/launchpage/tree/new-design). `.github/workflows/publish.yml` builds both and publishes them together, and `src/design/` explains how the change works.
+
 ## Features
 
 **Editor**

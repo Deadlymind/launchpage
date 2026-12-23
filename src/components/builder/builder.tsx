@@ -186,9 +186,12 @@ function Workspace({ session, onSwitch }: { session: Session; onSwitch: (s: Sess
         setProjects(listProjects());
         setSaveState("saved");
         storageWarned.current = false;
+        window.loadoutOpenWork = false;
         return true;
       } catch (err) {
         setSaveState("error");
+        // The browser's storage is full or closed: the button for the design opens a tab of its own then, so that this page stays.
+        window.loadoutOpenWork = true;
         if (!storageWarned.current) {
           storageWarned.current = true;
           toast.error(err instanceof StorageFullError ? err.message : "Could not save the project in this browser.", {

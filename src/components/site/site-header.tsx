@@ -20,9 +20,10 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       {/* At 320px the logo, the theme switch and the button need every pixel:
-          the gap is small on phones and the button a little narrower below 360px. */}
+          the gap is small on phones and the button a little narrower below 360px.
+          The button for the design takes the place of the name there, which is beside the logo everywhere else. */}
       <div className="mx-auto flex min-h-16 max-w-6xl items-center gap-1 px-2 sm:gap-3 sm:px-6 lg:gap-6">
-        <Logo />
+        <Logo className="max-[350px]:[&>span:last-child]:hidden" />
         <nav className="hidden items-center gap-3 text-sm lg:gap-5 text-muted-foreground md:flex" aria-label="Main">
           <Link href="/#features" className="hover:text-foreground">
             Features
