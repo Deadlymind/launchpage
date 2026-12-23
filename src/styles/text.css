@@ -218,6 +218,10 @@
   }
 }
 @media (max-width: 349px) {
+  /* One long word, such as the Dutch “Veelgestelde”, has to fit on the line. */
+  html:not([lang="en"]) .reading-head h1 {
+    font-size: 33px;
+  }
   .faq summary {
     gap: 12px;
     font-size: 18px;
