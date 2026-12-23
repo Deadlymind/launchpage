@@ -1,0 +1,6 @@
+# Things that the check "Words" may find, because they are right as they are.
+# The posters on the home page lie over each other like a pile, and move when one is brought to the front.
+^new / (\(Bring .*\) )?[a-z][a-z]: “.*” lies under .* \[700\]$
+^new / \(Bring .*\) [a-z][a-z]: \d+ px too wide li\.poster
+# The symbols in the bar of the classic editor stand closer together on the smallest phones, and none covers another.
+^classic /builder/ .*“(Projekte|Projetos|Проекты|Projecten|Projets)” hangs out by \d+ px \[320\]$
