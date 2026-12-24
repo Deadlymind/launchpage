@@ -450,6 +450,8 @@
 
 /* Three screens standing on one line. */
 .widths {
+  /* Until the page is awake and has measured the row, the three screens have the size for a large window. */
+  overflow-x: clip;
   padding: clamp(64px, 8vw, 130px) var(--side) 0;
   background: var(--paste);
 }
