@@ -1861,6 +1861,7 @@ html:is([lang="ru"], [lang="uk"]) .posters-small button > span {
 }
 @media (min-width: 800px) and (max-width: 1279px) {
   html:is([lang="ru"], [lang="uk"]) .posters-small button > span {
-    font-size: 11px;
+    font-size: 10.5px;
+    letter-spacing: -0.03em;
   }
 }

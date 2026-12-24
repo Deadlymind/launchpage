@@ -105,7 +105,11 @@ function LookBelow({ rows }: { rows: RefObject<HTMLElement | null> }) {
     const element = rows.current;
     const list = element?.closest(".index-list");
     if (!element || !list) return;
-    const watch = new IntersectionObserver(([one]) => setBelow(!one.isIntersecting && one.boundingClientRect.top > list.getBoundingClientRect().top));
+    const watch = new IntersectionObserver((all) => {
+      // While a page starts, several reports can arrive at once, and only the last one is true.
+      const one = all[all.length - 1];
+      setBelow(!one.isIntersecting && one.boundingClientRect.top > list.getBoundingClientRect().top);
+    });
     watch.observe(element);
     return () => watch.disconnect();
   }, [rows]);
